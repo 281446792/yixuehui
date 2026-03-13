@@ -1,0 +1,1008 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>督办详情 - 医学会管理平台</title>
+    <link href="https://cdn.staticfile.org/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="modern-design-system.css" rel="stylesheet">
+    <style>
+        html, body {
+            background-color: #faf9f7 !important;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: var(--font-sans);
+        }
+
+        .page-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: var(--space-xl);
+        }
+
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: var(--space-xl);
+        }
+
+        .page-title {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--gray-800);
+            margin: 0;
+        }
+
+        .breadcrumb {
+            color: var(--gray-500);
+            font-size: 14px;
+            margin-top: var(--space-xs);
+        }
+
+        .header-actions {
+            display: flex;
+            gap: var(--space-md);
+        }
+
+        .btn {
+            padding: var(--space-sm) var(--space-lg);
+            border-radius: var(--radius-lg);
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: var(--space-sm);
+        }
+
+        .btn-primary {
+            background: var(--primary-600);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-700);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .btn-secondary {
+            background: white;
+            color: var(--gray-700);
+            border: 1px solid var(--gray-200);
+        }
+
+        .btn-secondary:hover {
+            background: var(--gray-50);
+            border-color: var(--gray-300);
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #059669;
+        }
+
+        .btn-warning {
+            background: var(--warning);
+            color: white;
+        }
+
+        .btn-warning:hover {
+            background: #d97706;
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #dc2626;
+        }
+
+        .info-card {
+            background: white;
+            border-radius: var(--radius-xl);
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--gray-100);
+            overflow: hidden;
+            margin-bottom: var(--space-lg);
+        }
+
+        .card-header {
+            padding: var(--space-lg) var(--space-xl);
+            border-bottom: 1px solid var(--gray-100);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .card-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--gray-800);
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: var(--space-md);
+        }
+
+        .card-title-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: var(--radius-lg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+
+        .card-title-icon.info { background: #dbeafe; color: #2563eb; }
+        .card-title-icon.user { background: #fef3c7; color: #d97706; }
+        .card-title-icon.time { background: #d1fae5; color: #059669; }
+        .card-title-icon.history { background: #fce7f3; color: #be185d; }
+
+        .card-body {
+            padding: var(--space-xl);
+        }
+
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: var(--space-lg);
+        }
+
+        .info-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .info-label {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--gray-500);
+            margin-bottom: var(--space-xs);
+        }
+
+        .info-value {
+            font-size: 14px;
+            color: var(--gray-700);
+            font-weight: 500;
+        }
+
+        .info-value.highlight {
+            color: var(--primary-600);
+            font-weight: 600;
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: var(--space-xs);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .status-badge.pending {
+            background: #fef3c7;
+            color: #d97706;
+        }
+
+        .status-badge.in-progress {
+            background: #dbeafe;
+            color: #2563eb;
+        }
+
+        .status-badge.urgent {
+            background: #fee2e2;
+            color: #dc2626;
+        }
+
+        .status-badge.completed {
+            background: #d1fae5;
+            color: #059669;
+        }
+
+        .status-badge.cancelled {
+            background: #f3f4f6;
+            color: #6b7280;
+        }
+
+        .priority-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+
+        .priority-high { background: var(--danger); }
+        .priority-medium { background: var(--warning); }
+        .priority-low { background: var(--success); }
+
+        .progress-section {
+            margin-bottom: var(--space-lg);
+        }
+
+        .progress-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: var(--space-sm);
+        }
+
+        .progress-label {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--gray-700);
+        }
+
+        .progress-value {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--primary-600);
+        }
+
+        .progress-bar {
+            height: 8px;
+            background: var(--gray-200);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary-500), var(--primary-600));
+            border-radius: 4px;
+            transition: width 0.3s ease;
+        }
+
+        .content-box {
+            background: var(--gray-50);
+            border-radius: var(--radius-lg);
+            padding: var(--space-lg);
+            margin-bottom: var(--space-md);
+        }
+
+        .content-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--gray-700);
+            margin-bottom: var(--space-sm);
+        }
+
+        .content-text {
+            font-size: 14px;
+            color: var(--gray-600);
+            line-height: 1.8;
+            white-space: pre-wrap;
+        }
+
+        .file-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--space-md);
+        }
+
+        .file-item {
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+            padding: var(--space-sm) var(--space-md);
+            background: white;
+            border-radius: var(--radius-md);
+            border: 1px solid var(--gray-200);
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .file-item:hover {
+            border-color: var(--primary-500);
+            box-shadow: var(--shadow-sm);
+        }
+
+        .file-icon {
+            font-size: 20px;
+            color: var(--primary-500);
+        }
+
+        .file-name {
+            font-size: 13px;
+            color: var(--gray-700);
+        }
+
+        .timeline {
+            position: relative;
+            padding-left: var(--space-xl);
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 8px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: var(--gray-200);
+        }
+
+        .timeline-item {
+            position: relative;
+            padding-bottom: var(--space-xl);
+        }
+
+        .timeline-item:last-child {
+            padding-bottom: 0;
+        }
+
+        .timeline-dot {
+            position: absolute;
+            left: -28px;
+            top: 4px;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: var(--primary-500);
+            border: 3px solid white;
+            box-shadow: 0 0 0 2px var(--primary-200);
+        }
+
+        .timeline-dot.completed {
+            background: var(--success);
+            box-shadow: 0 0 0 2px #d1fae5;
+        }
+
+        .timeline-dot.pending {
+            background: var(--warning);
+            box-shadow: 0 0 0 2px #fef3c7;
+        }
+
+        .timeline-content {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: var(--space-lg);
+            border: 1px solid var(--gray-100);
+        }
+
+        .timeline-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: var(--space-md);
+        }
+
+        .timeline-title {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--gray-800);
+            margin-bottom: var(--space-xs);
+        }
+
+        .timeline-time {
+            font-size: 12px;
+            color: var(--gray-500);
+        }
+
+        .timeline-user {
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+            margin-bottom: var(--space-md);
+        }
+
+        .user-avatar {
+            width: 32px;
+            height: 32px;
+            border-radius: 50%;
+            background: var(--gradient-primary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .user-name {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--gray-700);
+        }
+
+        .timeline-desc {
+            font-size: 14px;
+            color: var(--gray-600);
+            line-height: 1.6;
+        }
+
+        .timeline-attachments {
+            margin-top: var(--space-md);
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--space-sm);
+        }
+
+        .timeline-badge {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 500;
+        }
+
+        .timeline-badge.feedback { background: #dbeafe; color: #2563eb; }
+        .timeline-badge.approval { background: #d1fae5; color: #059669; }
+        .timeline-badge.delay { background: #fef3c7; color: #d97706; }
+        .timeline-badge.complete { background: #fce7f3; color: #be185d; }
+
+        .action-bar {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: white;
+            border-top: 1px solid var(--gray-200);
+            padding: var(--space-lg) var(--space-xl);
+            box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.05);
+            display: flex;
+            justify-content: flex-end;
+            gap: var(--space-md);
+            z-index: 1000;
+        }
+
+        .feedback-form {
+            background: white;
+            border-radius: var(--radius-xl);
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--gray-100);
+            padding: var(--space-xl);
+            margin-bottom: var(--space-lg);
+        }
+
+        .form-group {
+            margin-bottom: var(--space-lg);
+        }
+
+        .form-label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--gray-600);
+            margin-bottom: var(--space-xs);
+        }
+
+        .form-label.required::after {
+            content: '*';
+            color: var(--danger);
+            margin-left: 4px;
+        }
+
+        .form-input {
+            width: 100%;
+            padding: var(--space-sm) var(--space-md);
+            border: 1px solid var(--gray-200);
+            border-radius: var(--radius-md);
+            font-size: 14px;
+            transition: all 0.2s ease;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--primary-500);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .form-textarea {
+            width: 100%;
+            padding: var(--space-md);
+            border: 1px solid var(--gray-200);
+            border-radius: var(--radius-md);
+            font-size: 14px;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 120px;
+        }
+
+        .form-textarea:focus {
+            outline: none;
+            border-color: var(--primary-500);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .form-row {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: var(--space-lg);
+        }
+
+        .delay-reason {
+            background: #fef3c7;
+            border: 1px solid #fde68a;
+            border-radius: var(--radius-lg);
+            padding: var(--space-md);
+            margin-bottom: var(--space-md);
+        }
+
+        .delay-reason-title {
+            font-size: 13px;
+            font-weight: 600;
+            color: #d97706;
+            margin-bottom: var(--space-xs);
+        }
+
+        .delay-reason-text {
+            font-size: 13px;
+            color: #92400e;
+            line-height: 1.6;
+        }
+
+        .tabs {
+            display: flex;
+            gap: var(--space-xs);
+            border-bottom: 1px solid var(--gray-200);
+            margin-bottom: var(--space-lg);
+        }
+
+        .tab {
+            padding: var(--space-md) var(--space-lg);
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--gray-500);
+            border-bottom: 2px solid transparent;
+            transition: all 0.3s ease;
+        }
+
+        .tab:hover {
+            color: var(--gray-700);
+        }
+
+        .tab.active {
+            color: var(--primary-600);
+            border-bottom-color: var(--primary-600);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: var(--space-2xl);
+            color: var(--gray-500);
+        }
+
+        .empty-state i {
+            font-size: 48px;
+            margin-bottom: var(--space-md);
+            color: var(--gray-300);
+        }
+
+        .tag {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 500;
+            margin-right: var(--space-xs);
+        }
+
+        .tag-type-1 { background: #e0e7ff; color: #4338ca; }
+        .tag-type-2 { background: #fef3c7; color: #d97706; }
+        .tag-type-3 { background: #d1fae5; color: #059669; }
+        .tag-type-4 { background: #fce7f3; color: #be185d; }
+    </style>
+</head>
+<body>
+    <div class="page-container">
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">督办详情</h1>
+                <div class="breadcrumb">首页 / 督办管理 / <span id="supervision-id">DB-2024-001</span></div>
+            </div>
+            <div class="header-actions">
+                <button class="btn btn-secondary" onclick="printDetail()">
+                    <i class="fas fa-print"></i>
+                    打印
+                </button>
+                <button class="btn btn-secondary" onclick="closeDetail()">
+                    <i class="fas fa-times"></i>
+                    关闭
+                </button>
+            </div>
+        </div>
+
+        <div class="info-card">
+            <div class="card-header">
+                <h2 class="card-title">
+                    <div class="card-title-icon info">
+                        <i class="fas fa-info-circle"></i>
+                    </div>
+                    基本信息
+                </h2>
+                <span class="status-badge in-progress">办理中</span>
+            </div>
+            <div class="card-body">
+                <div class="info-grid">
+                    <div class="info-item">
+                        <span class="info-label">督办编号</span>
+                        <span class="info-value highlight">DB-2024-001</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">督办名称</span>
+                        <span class="info-value">年度工作计划落实</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">督办类型</span>
+                        <span class="info-value"><span class="tag tag-type-1">领导批示</span></span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">发起部门</span>
+                        <span class="info-value">办公室</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">发起人</span>
+                        <span class="info-value">张总</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">创建时间</span>
+                        <span class="info-value">2024-02-15</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="info-card">
+            <div class="card-header">
+                <h2 class="card-title">
+                    <div class="card-title-icon user">
+                        <i class="fas fa-users"></i>
+                    </div>
+                    责任分配
+                </h2>
+            </div>
+            <div class="card-body">
+                <div class="info-grid">
+                    <div class="info-item">
+                        <span class="info-label">主办部门</span>
+                        <span class="info-value highlight">办公室</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">主办责任人</span>
+                        <span class="info-value">李明</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">优先级</span>
+                        <span class="info-value"><span class="priority-dot priority-high"></span> 高</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">协办部门</span>
+                        <span class="info-value">财务部、人事部</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">协办责任人</span>
+                        <span class="info-value">王芳、张伟</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">反馈频率</span>
+                        <span class="info-value">每周</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="info-card">
+            <div class="card-header">
+                <h2 class="card-title">
+                    <div class="card-title-icon time">
+                        <i class="fas fa-clock"></i>
+                    </div>
+                    时间管控
+                </h2>
+            </div>
+            <div class="card-body">
+                <div class="info-grid">
+                    <div class="info-item">
+                        <span class="info-label">计划完成时间</span>
+                        <span class="info-value highlight">2024-03-15</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">预警时间</span>
+                        <span class="info-value">2024-03-10</span>
+                    </div>
+                    <div class="info-item">
+                        <span class="info-label">剩余天数</span>
+                        <span class="info-value" style="color: var(--warning); font-weight: 600;">5天</span>
+                    </div>
+                </div>
+                <div class="progress-section">
+                    <div class="progress-header">
+                        <span class="progress-label">总体完成度</span>
+                        <span class="progress-value">75%</span>
+                    </div>
+                    <div class="progress-bar">
+                        <div class="progress-fill" style="width: 75%;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="info-card">
+            <div class="card-header">
+                <h2 class="card-title">
+                    <div class="card-title-icon info">
+                        <i class="fas fa-file-alt"></i>
+                    </div>
+                    督办内容
+                </h2>
+            </div>
+            <div class="card-body">
+                <div class="content-box">
+                    <div class="content-title">任务目标</div>
+                    <div class="content-text">落实年度工作会议精神，确保各项工作按计划推进，完成年度目标任务。</div>
+                </div>
+                <div class="content-box">
+                    <div class="content-title">督办内容</div>
+                    <div class="content-text">1. 完成各部门年度工作计划编制
+2. 建立月度工作汇报机制
+3. 推进重点项目实施
+4. 完成年度考核指标
+5. 做好风险防控工作</div>
+                </div>
+                <div class="content-box">
+                    <div class="content-title">反馈要求</div>
+                    <div class="content-text">每周五下班前提交本周工作进展，包括已完成工作、存在问题、下周计划等内容。</div>
+                </div>
+                <div class="content-box">
+                    <div class="content-title">支撑文件</div>
+                    <div class="file-list">
+                        <div class="file-item">
+                            <i class="fas fa-file-word file-icon"></i>
+                            <span class="file-name">年度工作计划.docx</span>
+                        </div>
+                        <div class="file-item">
+                            <i class="fas fa-file-excel file-icon"></i>
+                            <span class="file-name">进度计划表.xlsx</span>
+                        </div>
+                        <div class="file-item">
+                            <i class="fas fa-file-pdf file-icon"></i>
+                            <span class="file-name">会议纪要.pdf</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="info-card">
+            <div class="card-header">
+                <h2 class="card-title">
+                    <div class="card-title-icon history">
+                        <i class="fas fa-history"></i>
+                    </div>
+                    处理记录
+                </h2>
+            </div>
+            <div class="card-body">
+                <div class="timeline">
+                    <div class="timeline-item">
+                        <div class="timeline-dot completed"></div>
+                        <div class="timeline-content">
+                            <div class="timeline-header">
+                                <div>
+                                    <div class="timeline-title">督办立项审批通过</div>
+                                    <span class="timeline-badge approval">审批通过</span>
+                                </div>
+                                <div class="timeline-time">2024-02-15 14:30</div>
+                            </div>
+                            <div class="timeline-user">
+                                <div class="user-avatar">张</div>
+                                <div class="user-name">张总</div>
+                            </div>
+                            <div class="timeline-desc">同意立项，请按计划推进工作。</div>
+                        </div>
+                    </div>
+                    <div class="timeline-item">
+                        <div class="timeline-dot completed"></div>
+                        <div class="timeline-content">
+                            <div class="timeline-header">
+                                <div>
+                                    <div class="timeline-title">工作计划审批通过</div>
+                                    <span class="timeline-badge approval">审批通过</span>
+                                </div>
+                                <div class="timeline-time">2024-02-16 10:15</div>
+                            </div>
+                            <div class="timeline-user">
+                                <div class="user-avatar">张</div>
+                                <div class="user-name">张总</div>
+                            </div>
+                            <div class="timeline-desc">工作计划合理，同意执行。</div>
+                        </div>
+                    </div>
+                    <div class="timeline-item">
+                        <div class="timeline-dot completed"></div>
+                        <div class="timeline-content">
+                            <div class="timeline-header">
+                                <div>
+                                    <div class="timeline-title">进度反馈</div>
+                                    <span class="timeline-badge feedback">进度反馈</span>
+                                </div>
+                                <div class="timeline-time">2024-02-23 17:30</div>
+                            </div>
+                            <div class="timeline-user">
+                                <div class="user-avatar" style="background: linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%);">李</div>
+                                <div class="user-name">李明</div>
+                            </div>
+                            <div class="timeline-desc">本周完成情况：
+1. 各部门年度工作计划已编制完成
+2. 月度工作汇报机制已建立
+3. 重点项目A已完成前期准备工作
+4. 年度考核指标分解到各部门
+5. 风险防控措施已制定
+
+完成度：50%</div>
+                            <div class="timeline-attachments">
+                                <div class="file-item">
+                                    <i class="fas fa-file-excel file-icon"></i>
+                                    <span class="file-name">周报-第1周.xlsx</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="timeline-item">
+                        <div class="timeline-dot completed"></div>
+                        <div class="timeline-content">
+                            <div class="timeline-header">
+                                <div>
+                                    <div class="timeline-title">进度反馈</div>
+                                    <span class="timeline-badge feedback">进度反馈</span>
+                                </div>
+                                <div class="timeline-time">2024-03-01 17:45</div>
+                            </div>
+                            <div class="timeline-user">
+                                <div class="user-avatar" style="background: linear-gradient(135deg, #84fab0 0%, #8fd3f4 100%);">李</div>
+                                <div class="user-name">李明</div>
+                            </div>
+                            <div class="timeline-desc">本周完成情况：
+1. 重点项目A已进入实施阶段
+2. 月度工作汇报已开展2次
+3. 各项工作按计划推进中
+
+完成度：75%</div>
+                            <div class="timeline-attachments">
+                                <div class="file-item">
+                                    <i class="fas fa-file-excel file-icon"></i>
+                                    <span class="file-name">周报-第2周.xlsx</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="feedback-form" id="feedbackForm">
+            <h3 style="font-size: 18px; font-weight: 600; color: var(--gray-800); margin-bottom: var(--space-lg);">
+                <i class="fas fa-edit" style="margin-right: var(--space-sm); color: var(--primary-500);"></i>
+                进度反馈
+            </h3>
+            <div class="form-row">
+                <div class="form-group">
+                    <label class="form-label required">完成度</label>
+                    <input type="number" class="form-input" min="0" max="100" value="75" placeholder="请输入完成度（0-100）">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">反馈日期</label>
+                    <input type="date" class="form-input" value="2024-03-08">
+                </div>
+            </div>
+            <div class="form-group">
+                <label class="form-label required">反馈内容</label>
+                <textarea class="form-textarea" placeholder="请详细描述本周工作进展、存在问题、下周计划等"></textarea>
+            </div>
+            <div class="form-group">
+                <label class="form-label">附件上传</label>
+                <div style="border: 2px dashed var(--gray-300); border-radius: var(--radius-lg); padding: var(--space-xl); text-align: center; cursor: pointer;" onclick="document.getElementById('fileInput').click()">
+                    <i class="fas fa-cloud-upload-alt" style="font-size: 32px; color: var(--gray-400); margin-bottom: var(--space-sm);"></i>
+                    <div style="color: var(--gray-600); font-size: 14px;">点击上传附件</div>
+                </div>
+                <input type="file" id="fileInput" multiple style="display: none;">
+            </div>
+            <div style="display: flex; gap: var(--space-md); justify-content: flex-end;">
+                <button class="btn btn-secondary" onclick="saveDraftFeedback()">
+                    <i class="fas fa-save"></i>
+                    保存草稿
+                </button>
+                <button class="btn btn-primary" onclick="submitFeedback()">
+                    <i class="fas fa-paper-plane"></i>
+                    提交反馈
+                </button>
+            </div>
+        </div>
+
+        <div class="action-bar">
+            <button class="btn btn-warning" onclick="applyDelay()">
+                <i class="fas fa-clock"></i>
+                申请延期
+            </button>
+            <button class="btn btn-success" onclick="applyComplete()">
+                <i class="fas fa-check-circle"></i>
+                申请办结
+            </button>
+        </div>
+    </div>
+
+    <script>
+        function printDetail() {
+            window.print();
+        }
+
+        function closeDetail() {
+            window.close();
+        }
+
+        function saveDraftFeedback() {
+            alert('草稿保存功能待实现');
+        }
+
+        function submitFeedback() {
+            if (confirm('确定要提交反馈吗？')) {
+                alert('反馈已提交，等待审批');
+            }
+        }
+
+        function applyDelay() {
+            const reason = prompt('请输入延期原因：');
+            if (reason) {
+                const newDate = prompt('请输入新的完成日期（YYYY-MM-DD）：');
+                if (newDate) {
+                    if (confirm(`确定要申请延期到 ${newDate} 吗？\n\n延期原因：${reason}`)) {
+                        alert('延期申请已提交，等待审批');
+                    }
+                }
+            }
+        }
+
+        function applyComplete() {
+            const completion = prompt('当前完成度：75%\n\n请确认最终完成度（0-100）：', '75');
+            if (completion !== null) {
+                const percent = parseInt(completion);
+                if (isNaN(percent) || percent < 0 || percent > 100) {
+                    alert('请输入有效的完成度（0-100）');
+                    return;
+                }
+                
+                if (percent < 100) {
+                    const reason = prompt('完成度未达到100%，请说明撤销督办的原因：');
+                    if (reason) {
+                        if (confirm(`确定要申请督办撤销吗？\n\n完成度：${percent}%\n撤销原因：${reason}`)) {
+                            alert('督办撤销申请已提交，等待审批');
+                        }
+                    }
+                } else {
+                    if (confirm(`确定要申请正常办结吗？\n\n完成度：${percent}%`)) {
+                        alert('办结申请已提交，等待审批');
+                    }
+                }
+            }
+        }
+    </script>
+</body>
+</html>

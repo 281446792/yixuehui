@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>督办管理 - 医学会管理平台</title>
+    <link href="https://cdn.staticfile.org/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="modern-design-system.css" rel="stylesheet">
+    <style>
+        html, body {
+            background-color: #faf9f7 !important;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: var(--font-sans);
+        }
+
+        .page-container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        .sidebar {
+            width: 280px;
+            background: var(--gradient-primary);
+            padding: var(--space-xl);
+            position: fixed;
+            height: 100vh;
+            overflow-y: auto;
+            z-index: 1000;
+        }
+
+        .sidebar-title {
+            color: white;
+            font-size: 20px;
+            font-weight: 600;
+            margin-bottom: var(--space-xl);
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+        }
+
+        .sidebar-menu {
+            display: flex;
+            flex-direction: column;
+            gap: var(--space-xs);
+        }
+
+        .menu-item {
+            padding: var(--space-md) var(--space-lg);
+            border-radius: var(--radius-lg);
+            color: rgba(255, 255, 255, 0.8);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            gap: var(--space-md);
+            font-size: 14px;
+        }
+
+        .menu-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+            color: white;
+        }
+
+        .menu-item.active {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+        }
+
+        .menu-item i {
+            width: 20px;
+            text-align: center;
+        }
+
+        .menu-badge {
+            margin-left: auto;
+            background: var(--danger);
+            color: white;
+            padding: 2px 8px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .main-content {
+            flex: 1;
+            margin-left: 280px;
+            padding: var(--space-xl);
+        }
+
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: var(--space-xl);
+        }
+
+        .page-title {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--gray-800);
+            margin: 0;
+        }
+
+        .breadcrumb {
+            color: var(--gray-500);
+            font-size: 14px;
+            margin-top: var(--space-xs);
+        }
+
+        .header-actions {
+            display: flex;
+            gap: var(--space-md);
+        }
+
+        .btn {
+            padding: var(--space-sm) var(--space-lg);
+            border-radius: var(--radius-lg);
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: var(--space-sm);
+        }
+
+        .btn-primary {
+            background: var(--primary-600);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-700);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .btn-secondary {
+            background: white;
+            color: var(--gray-700);
+            border: 1px solid var(--gray-200);
+        }
+
+        .btn-secondary:hover {
+            background: var(--gray-50);
+            border-color: var(--gray-300);
+        }
+
+        .search-bar {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: var(--space-lg);
+            box-shadow: var(--shadow-sm);
+            margin-bottom: var(--space-lg);
+            border: 1px solid var(--gray-100);
+        }
+
+        .search-form {
+            display: flex;
+            gap: var(--space-md);
+            flex-wrap: wrap;
+            align-items: flex-end;
+        }
+
+        .form-group {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--gray-600);
+            margin-bottom: var(--space-xs);
+        }
+
+        .form-input {
+            width: 100%;
+            padding: var(--space-sm) var(--space-md);
+            border: 1px solid var(--gray-200);
+            border-radius: var(--radius-md);
+            font-size: 14px;
+            transition: all 0.2s ease;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--primary-500);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .form-select {
+            width: 100%;
+            padding: var(--space-sm) var(--space-md);
+            border: 1px solid var(--gray-200);
+            border-radius: var(--radius-md);
+            font-size: 14px;
+            background: white;
+            cursor: pointer;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: var(--space-lg);
+            margin-bottom: var(--space-xl);
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: var(--radius-xl);
+            padding: var(--space-lg);
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--gray-100);
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .stat-card.urgent {
+            background: linear-gradient(135deg, #fee2e2 0%, #fecaca 100%);
+            border: none;
+        }
+
+        .stat-card.warning {
+            background: linear-gradient(135deg, #fef3c7 0%, #fde68a 100%);
+            border: none;
+        }
+
+        .stat-card.normal {
+            background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+            border: none;
+        }
+
+        .stat-card.completed {
+            background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%);
+            border: none;
+        }
+
+        .stat-card.total {
+            background: var(--gradient-primary);
+            border: none;
+        }
+
+        .stat-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: var(--radius-lg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            margin-bottom: var(--space-md);
+        }
+
+        .stat-card.urgent .stat-icon { background: rgba(239, 68, 68, 0.2); color: #dc2626; }
+        .stat-card.warning .stat-icon { background: rgba(245, 158, 11, 0.2); color: #d97706; }
+        .stat-card.normal .stat-icon { background: rgba(59, 130, 246, 0.2); color: #2563eb; }
+        .stat-card.completed .stat-icon { background: rgba(16, 185, 129, 0.2); color: #059669; }
+        .stat-card.total .stat-icon { background: rgba(255, 255, 255, 0.2); color: white; }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: var(--gray-800);
+            margin-bottom: var(--space-xs);
+        }
+
+        .stat-card.total .stat-value {
+            color: white;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            color: var(--gray-600);
+        }
+
+        .stat-card.total .stat-label {
+            color: rgba(255, 255, 255, 0.9);
+        }
+
+        .content-section {
+            background: white;
+            border-radius: var(--radius-xl);
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--gray-100);
+            overflow: hidden;
+        }
+
+        .section-header {
+            padding: var(--space-lg) var(--space-xl);
+            border-bottom: 1px solid var(--gray-100);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--gray-800);
+            margin: 0;
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .data-table th {
+            background: var(--gray-50);
+            padding: var(--space-md) var(--space-lg);
+            text-align: left;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--gray-600);
+            border-bottom: 1px solid var(--gray-200);
+            white-space: nowrap;
+        }
+
+        .data-table td {
+            padding: var(--space-md) var(--space-lg);
+            border-bottom: 1px solid var(--gray-100);
+            font-size: 14px;
+            color: var(--gray-700);
+        }
+
+        .data-table tr:hover {
+            background: var(--gray-50);
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: var(--space-xs);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .status-badge.pending {
+            background: #fef3c7;
+            color: #d97706;
+        }
+
+        .status-badge.in-progress {
+            background: #dbeafe;
+            color: #2563eb;
+        }
+
+        .status-badge.urgent {
+            background: #fee2e2;
+            color: #dc2626;
+        }
+
+        .status-badge.completed {
+            background: #d1fae5;
+            color: #059669;
+        }
+
+        .status-badge.draft {
+            background: #f3f4f6;
+            color: #6b7280;
+        }
+
+        .priority-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+        }
+
+        .priority-high { background: var(--danger); }
+        .priority-medium { background: var(--warning); }
+        .priority-low { background: var(--success); }
+
+        .action-link {
+            color: var(--primary-600);
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+        }
+
+        .action-link:hover {
+            text-decoration: underline;
+        }
+
+        .pagination {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: var(--space-md) var(--space-xl);
+            border-top: 1px solid var(--gray-100);
+        }
+
+        .pagination-info {
+            font-size: 13px;
+            color: var(--gray-500);
+        }
+
+        .pagination-controls {
+            display: flex;
+            gap: var(--space-xs);
+        }
+
+        .page-btn {
+            padding: var(--space-xs) var(--space-md);
+            border: 1px solid var(--gray-200);
+            background: white;
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            font-size: 13px;
+            transition: all 0.2s ease;
+        }
+
+        .page-btn:hover:not(:disabled) {
+            background: var(--gray-50);
+            border-color: var(--gray-300);
+        }
+
+        .page-btn.active {
+            background: var(--primary-600);
+            color: white;
+            border-color: var(--primary-600);
+        }
+
+        .page-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: var(--space-2xl);
+            color: var(--gray-500);
+        }
+
+        .empty-state i {
+            font-size: 48px;
+            margin-bottom: var(--space-md);
+            color: var(--gray-300);
+        }
+
+        .tag {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 500;
+            margin-right: var(--space-xs);
+        }
+
+        .tag-type-1 { background: #e0e7ff; color: #4338ca; }
+        .tag-type-2 { background: #fef3c7; color: #d97706; }
+        .tag-type-3 { background: #d1fae5; color: #059669; }
+        .tag-type-4 { background: #fce7f3; color: #be185d; }
+    </style>
+</head>
+<body>
+    <div class="page-container">
+        <aside class="sidebar">
+            <div class="sidebar-title">
+                <i class="fas fa-tasks"></i>
+                督办管理
+            </div>
+            <nav class="sidebar-menu">
+                <div class="menu-item active" onclick="switchTab('pending')">
+                    <i class="fas fa-clock"></i>
+                    待办督办
+                    <span class="menu-badge">12</span>
+                </div>
+                <div class="menu-item" onclick="switchTab('in-progress')">
+                    <i class="fas fa-spinner"></i>
+                    办理中
+                    <span class="menu-badge">8</span>
+                </div>
+                <div class="menu-item" onclick="switchTab('all')">
+                    <i class="fas fa-list"></i>
+                    所有督办
+                </div>
+                <div class="menu-item" onclick="switchTab('statistics')">
+                    <i class="fas fa-chart-pie"></i>
+                    统计分析
+                </div>
+                <div class="menu-item" onclick="switchTab('admin')">
+                    <i class="fas fa-cog"></i>
+                    管理
+                </div>
+                <div class="menu-item" onclick="switchTab('draft')">
+                    <i class="fas fa-file-alt"></i>
+                    草稿箱
+                    <span class="menu-badge">3</span>
+                </div>
+            </nav>
+        </aside>
+
+        <main class="main-content">
+            <div class="page-header">
+                <div>
+                    <h1 class="page-title">督办管理</h1>
+                    <div class="breadcrumb">首页 / 督办管理 / <span id="current-tab">待办督办</span></div>
+                </div>
+                <div class="header-actions">
+                    <button class="btn btn-secondary" onclick="exportData()">
+                        <i class="fas fa-download"></i>
+                        导出
+                    </button>
+                    <button class="btn btn-primary" onclick="createSupervision()">
+                        <i class="fas fa-plus"></i>
+                        新建督办
+                    </button>
+                </div>
+            </div>
+
+            <div class="stats-grid">
+                <div class="stat-card total">
+                    <div class="stat-icon">
+                        <i class="fas fa-clipboard-list"></i>
+                    </div>
+                    <div class="stat-value">156</div>
+                    <div class="stat-label">督办总数</div>
+                </div>
+                <div class="stat-card urgent">
+                    <div class="stat-icon">
+                        <i class="fas fa-exclamation-circle"></i>
+                    </div>
+                    <div class="stat-value">12</div>
+                    <div class="stat-label">待办督办</div>
+                </div>
+                <div class="stat-card warning">
+                    <div class="stat-icon">
+                        <i class="fas fa-hourglass-half"></i>
+                    </div>
+                    <div class="stat-value">8</div>
+                    <div class="stat-label">办理中</div>
+                </div>
+                <div class="stat-card normal">
+                    <div class="stat-icon">
+                        <i class="fas fa-check-circle"></i>
+                    </div>
+                    <div class="stat-value">136</div>
+                    <div class="stat-label">已完成</div>
+                </div>
+            </div>
+
+            <div class="search-bar">
+                <form class="search-form">
+                    <div class="form-group">
+                        <label class="form-label">督办名称</label>
+                        <input type="text" class="form-input" placeholder="请输入督办名称">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">督办类型</label>
+                        <select class="form-select">
+                            <option value="">全部类型</option>
+                            <option value="1">领导批示</option>
+                            <option value="2">会议决议</option>
+                            <option value="3">工作部署</option>
+                            <option value="4">专项督办</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">主办部门</label>
+                        <select class="form-select">
+                            <option value="">全部部门</option>
+                            <option value="1">办公室</option>
+                            <option value="2">财务部</option>
+                            <option value="3">人事部</option>
+                            <option value="4">业务部</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">督办状态</label>
+                        <select class="form-select">
+                            <option value="">全部状态</option>
+                            <option value="pending">待办</option>
+                            <option value="in-progress">办理中</option>
+                            <option value="completed">已完成</option>
+                            <option value="cancelled">已撤销</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">创建时间</label>
+                        <input type="date" class="form-input">
+                    </div>
+                    <div class="form-group" style="flex: 0 0 auto;">
+                        <button type="button" class="btn btn-primary" onclick="searchSupervision()">
+                            <i class="fas fa-search"></i>
+                            查询
+                        </button>
+                    </div>
+                    <div class="form-group" style="flex: 0 0 auto;">
+                        <button type="button" class="btn btn-secondary" onclick="resetSearch()">
+                            <i class="fas fa-redo"></i>
+                            重置
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="content-section">
+                <div class="section-header">
+                    <h2 class="section-title">督办事项列表</h2>
+                </div>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>督办编号</th>
+                                <th>督办名称</th>
+                                <th>督办类型</th>
+                                <th>主办部门</th>
+                                <th>责任人</th>
+                                <th>优先级</th>
+                                <th>截止时间</th>
+                                <th>完成度</th>
+                                <th>状态</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="supervision-list">
+                            <tr>
+                                <td>DB-2024-001</td>
+                                <td>
+                                    <div style="font-weight: 500;">年度工作计划落实</div>
+                                    <div style="font-size: 12px; color: var(--gray-500);">领导批示 - 张总</div>
+                                </td>
+                                <td><span class="tag tag-type-1">领导批示</span></td>
+                                <td>办公室</td>
+                                <td>李明</td>
+                                <td><span class="priority-dot priority-high"></span> 高</td>
+                                <td>2024-03-15</td>
+                                <td>75%</td>
+                                <td><span class="status-badge in-progress">办理中</span></td>
+                                <td>
+                                    <a class="action-link" onclick="viewDetail('DB-2024-001')">查看</a>
+                                    <a class="action-link" onclick="feedback('DB-2024-001')">反馈</a>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>DB-2024-002</td>
+                                <td>
+                                    <div style="font-weight: 500;">财务制度修订</div>
+                                    <div style="font-size: 12px; color: var(--gray-500);">会议决议 - 财务会议</div>
+                                </td>
+                                <td><span class="tag tag-type-2">会议决议</span></td>
+                                <td>财务部</td>
+                                <td>王芳</td>
+                                <td><span class="priority-dot priority-medium"></span> 中</td>
+                                <td>2024-03-20</td>
+                                <td>40%</td>
+                                <td><span class="status-badge in-progress">办理中</span></td>
+                                <td>
+                                    <a class="action-link" onclick="viewDetail('DB-2024-002')">查看</a>
+                                    <a class="action-link" onclick="feedback('DB-2024-002')">反馈</a>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>DB-2024-003</td>
+                                <td>
+                                    <div style="font-weight: 500;">人事招聘计划</div>
+                                    <div style="font-size: 12px; color: var(--gray-500);">工作部署 - 人事部</div>
+                                </td>
+                                <td><span class="tag tag-type-3">工作部署</span></td>
+                                <td>人事部</td>
+                                <td>张伟</td>
+                                <td><span class="priority-dot priority-high"></span> 高</td>
+                                <td>2024-03-10</td>
+                                <td>0%</td>
+                                <td><span class="status-badge pending">待办</span></td>
+                                <td>
+                                    <a class="action-link" onclick="viewDetail('DB-2024-003')">查看</a>
+                                    <a class="action-link" onclick="feedback('DB-2024-003')">反馈</a>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>DB-2024-004</td>
+                                <td>
+                                    <div style="font-weight: 500;">系统升级项目</div>
+                                    <div style="font-size: 12px; color: var(--gray-500);">专项督办 - 技术部</div>
+                                </td>
+                                <td><span class="tag tag-type-4">专项督办</span></td>
+                                <td>技术部</td>
+                                <td>刘强</td>
+                                <td><span class="priority-dot priority-medium"></span> 中</td>
+                                <td>2024-03-25</td>
+                                <td>60%</td>
+                                <td><span class="status-badge in-progress">办理中</span></td>
+                                <td>
+                                    <a class="action-link" onclick="viewDetail('DB-2024-004')">查看</a>
+                                    <a class="action-link" onclick="feedback('DB-2024-004')">反馈</a>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>DB-2024-005</td>
+                                <td>
+                                    <div style="font-weight: 500;">安全检查整改</div>
+                                    <div style="font-size: 12px; color: var(--gray-500);">领导批示 - 安全办</div>
+                                </td>
+                                <td><span class="tag tag-type-1">领导批示</span></td>
+                                <td>安全办</td>
+                                <td>陈静</td>
+                                <td><span class="priority-dot priority-high"></span> 高</td>
+                                <td>2024-03-08</td>
+                                <td>0%</td>
+                                <td><span class="status-badge pending">待办</span></td>
+                                <td>
+                                    <a class="action-link" onclick="viewDetail('DB-2024-005')">查看</a>
+                                    <a class="action-link" onclick="feedback('DB-2024-005')">反馈</a>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="pagination">
+                    <div class="pagination-info">显示 1-5 条，共 156 条记录</div>
+                    <div class="pagination-controls">
+                        <button class="page-btn" disabled>上一页</button>
+                        <button class="page-btn active">1</button>
+                        <button class="page-btn">2</button>
+                        <button class="page-btn">3</button>
+                        <button class="page-btn">...</button>
+                        <button class="page-btn">32</button>
+                        <button class="page-btn">下一页</button>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+
+    <script>
+        function switchTab(tab) {
+            document.querySelectorAll('.menu-item').forEach(item => {
+                item.classList.remove('active');
+            });
+            event.currentTarget.classList.add('active');
+
+            const tabNames = {
+                'pending': '待办督办',
+                'in-progress': '办理中',
+                'all': '所有督办',
+                'statistics': '统计分析',
+                'admin': '管理',
+                'draft': '草稿箱'
+            };
+            document.getElementById('current-tab').textContent = tabNames[tab];
+
+            if (tab === 'statistics') {
+                window.location.href = 'supervision-statistics.html';
+            } else if (tab === 'admin') {
+                window.location.href = 'supervision-admin.html';
+            }
+        }
+
+        function createSupervision() {
+            window.open('supervision-create.html', '_blank');
+        }
+
+        function viewDetail(id) {
+            window.open('supervision-detail.html?id=' + id, '_blank');
+        }
+
+        function feedback(id) {
+            window.open('supervision-detail.html?id=' + id + '&action=feedback', '_blank');
+        }
+
+        function searchSupervision() {
+            alert('查询功能待实现');
+        }
+
+        function resetSearch() {
+            document.querySelector('.search-form').reset();
+        }
+
+        function exportData() {
+            alert('导出功能待实现');
+        }
+    </script>
+</body>
+</html>

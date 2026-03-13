@@ -1,0 +1,249 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>合同文档预览</title>
+    <link href="https://cdn.staticfile.org/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdn.staticfile.org/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet">
+    <style>
+        /* 强制设置乳白色背景 */
+        html, body {
+            background-color: #faf9f7 !important;
+        }
+        
+        body {
+            font-family: Tahoma, Arial, Roboto, "Droid Sans", "Helvetica Neue", "Droid Sans Fallback", "Heiti SC", "Hiragino Sans GB", Simsun, sans-serif;
+        }
+        .pdf-viewer {
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            min-height: 600px;
+        }
+        .toolbar {
+            background: #fff;
+            border-bottom: 1px solid #e5e7eb;
+            border-radius: 8px 8px 0 0;
+        }
+        .zoom-control {
+            background: #f3f4f6;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+        }
+    </style>
+</head>
+<body>
+    <div class="p-6">
+        <!-- 页面头部 -->
+        <div class="flex justify-between items-center mb-6">
+            <div class="flex items-center">
+                <button onclick="history.back()" class="mr-4 p-2 text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors">
+                    <i class="fas fa-arrow-left"></i>
+                </button>
+                <div>
+                    <h1 class="text-2xl font-bold text-gray-900">合同文档预览</h1>
+                    <p class="text-gray-600 mt-1">医疗设备采购合同.pdf</p>
+                </div>
+            </div>
+            <div class="flex items-center space-x-3">
+                <button class="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition-colors">
+                    <i class="fas fa-download mr-2"></i>下载
+                </button>
+                <button class="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition-colors">
+                    <i class="fas fa-print mr-2"></i>打印
+                </button>
+            </div>
+        </div>
+
+        <!-- PDF查看器 -->
+        <div class="bg-white rounded-xl shadow-sm">
+            <!-- 工具栏 -->
+            <div class="toolbar p-4 flex justify-between items-center">
+                <div class="flex items-center space-x-4">
+                    <div class="flex items-center space-x-2">
+                        <button class="p-2 text-gray-600 hover:bg-gray-100 rounded-lg" onclick="previousPage()">
+                            <i class="fas fa-chevron-left"></i>
+                        </button>
+                        <span class="text-sm text-gray-600">
+                            第 <input type="number" value="1" min="1" max="15" class="w-12 text-center border border-gray-300 rounded px-1" id="currentPage"> 页 / 共 15 页
+                        </span>
+                        <button class="p-2 text-gray-600 hover:bg-gray-100 rounded-lg" onclick="nextPage()">
+                            <i class="fas fa-chevron-right"></i>
+                        </button>
+                    </div>
+                    
+                    <div class="zoom-control flex items-center">
+                        <button class="p-2 text-gray-600 hover:bg-gray-100 rounded-l-lg" onclick="zoomOut()">
+                            <i class="fas fa-minus"></i>
+                        </button>
+                        <span class="px-3 py-2 text-sm bg-white border-x border-gray-300" id="zoomLevel">100%</span>
+                        <button class="p-2 text-gray-600 hover:bg-gray-100 rounded-r-lg" onclick="zoomIn()">
+                            <i class="fas fa-plus"></i>
+                        </button>
+                    </div>
+                    
+                    <button class="p-2 text-gray-600 hover:bg-gray-100 rounded-lg" onclick="fitToWidth()">
+                        <i class="fas fa-expand-arrows-alt mr-1"></i>适应宽度
+                    </button>
+                </div>
+                
+                <div class="flex items-center space-x-2">
+                    <button class="p-2 text-gray-600 hover:bg-gray-100 rounded-lg" onclick="toggleFullscreen()">
+                        <i class="fas fa-expand"></i>
+                    </button>
+                    <button class="p-2 text-gray-600 hover:bg-gray-100 rounded-lg" onclick="rotateDocument()">
+                        <i class="fas fa-redo"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- PDF内容区域 -->
+            <div class="pdf-viewer p-6" id="pdfViewer">
+                <div class="text-center py-12">
+                    <div class="bg-white shadow-lg rounded-lg p-8 max-w-2xl mx-auto">
+                        <h3 class="text-lg font-bold mb-4">医疗设备采购合同</h3>
+                        <div class="text-left space-y-4 text-sm">
+                            <p><strong>甲方：</strong>北京市医学会</p>
+                            <p><strong>乙方：</strong>上海医疗器械有限公司</p>
+                            <p><strong>合同编号：</strong>HT-2024-002</p>
+                            <p><strong>签订日期：</strong>2024年2月20日</p>
+                            
+                            <div class="mt-6">
+                                <p class="font-medium mb-2">第一条 采购内容</p>
+                                <p class="text-gray-700">甲方向乙方采购以下医疗设备：</p>
+                                <ul class="list-disc list-inside mt-2 text-gray-700">
+                                    <li>多参数监护仪 5台</li>
+                                    <li>便携式超声诊断仪 2台</li>
+                                    <li>电动手术床 3台</li>
+                                </ul>
+                            </div>
+                            
+                            <div class="mt-6">
+                                <p class="font-medium mb-2">第二条 合同金额</p>
+                                <p class="text-gray-700">本合同总金额为人民币壹佰贰拾伍万元整（¥1,250,000.00）</p>
+                            </div>
+                            
+                            <div class="mt-6">
+                                <p class="font-medium mb-2">第三条 交付时间</p>
+                                <p class="text-gray-700">乙方应在合同签订后30个工作日内完成设备交付和安装调试。</p>
+                            </div>
+                            
+                            <div class="mt-6">
+                                <p class="font-medium mb-2">第四条 质量保证</p>
+                                <p class="text-gray-700">所有设备质保期为3年，包含免费维护和技术支持。</p>
+                            </div>
+                        </div>
+                        
+                        <div class="text-center mt-8 text-gray-500">
+                            <p>--- 第 1 页 ---</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 审批操作快捷栏 -->
+        <div class="mt-6 bg-white rounded-xl shadow-sm p-4">
+            <div class="flex justify-between items-center">
+                <div class="text-sm text-gray-600">
+                    <i class="fas fa-info-circle mr-1"></i>
+                    审批截止时间：2024-02-25 17:00
+                </div>
+                <div class="flex items-center space-x-3">
+                    <button onclick="addAnnotation()" class="bg-yellow-500 text-white px-4 py-2 rounded-lg hover:bg-yellow-600 transition-colors">
+                        <i class="fas fa-sticky-note mr-2"></i>添加批注
+                    </button>
+                    <button onclick="returnToApproval()" class="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition-colors">
+                        <i class="fas fa-check mr-2"></i>返回审批
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentZoom = 100;
+        let currentPageNum = 1;
+        const totalPages = 15;
+
+        function previousPage() {
+            if (currentPageNum > 1) {
+                currentPageNum--;
+                document.getElementById('currentPage').value = currentPageNum;
+                // 这里可以加载上一页内容
+            }
+        }
+
+        function nextPage() {
+            if (currentPageNum < totalPages) {
+                currentPageNum++;
+                document.getElementById('currentPage').value = currentPageNum;
+                // 这里可以加载下一页内容
+            }
+        }
+
+        function zoomIn() {
+            currentZoom += 25;
+            if (currentZoom > 200) currentZoom = 200;
+            updateZoom();
+        }
+
+        function zoomOut() {
+            currentZoom -= 25;
+            if (currentZoom < 50) currentZoom = 50;
+            updateZoom();
+        }
+
+        function updateZoom() {
+            document.getElementById('zoomLevel').textContent = currentZoom + '%';
+            const viewer = document.getElementById('pdfViewer');
+            viewer.style.transform = `scale(${currentZoom / 100})`;
+            viewer.style.transformOrigin = 'top center';
+        }
+
+        function fitToWidth() {
+            currentZoom = 100;
+            updateZoom();
+        }
+
+        function toggleFullscreen() {
+            if (document.fullscreenElement) {
+                document.exitFullscreen();
+            } else {
+                document.documentElement.requestFullscreen();
+            }
+        }
+
+        function rotateDocument() {
+            const viewer = document.getElementById('pdfViewer');
+            const currentRotation = viewer.style.rotate || '0deg';
+            const rotationValue = parseInt(currentRotation);
+            viewer.style.rotate = (rotationValue + 90) % 360 + 'deg';
+        }
+
+        function addAnnotation() {
+            alert('批注功能开发中...');
+        }
+
+        function returnToApproval() {
+            if (window.opener) {
+                window.close();
+            } else {
+                history.back();
+            }
+        }
+
+        // 页码输入处理
+        document.getElementById('currentPage').addEventListener('change', function(e) {
+            const page = parseInt(e.target.value);
+            if (page >= 1 && page <= totalPages) {
+                currentPageNum = page;
+                // 这里可以跳转到指定页面
+            } else {
+                e.target.value = currentPageNum;
+            }
+        });
+    </script>
+</body>
+</html> 

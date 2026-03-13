@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>转交审批</title>
+    <link href="https://cdn.staticfile.org/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdn.staticfile.org/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet">
+    <style>
+        body {
+            font-family: Tahoma, Arial, Roboto, "Droid Sans", "Helvetica Neue", "Droid Sans Fallback", "Heiti SC", "Hiragino Sans GB", Simsun, sans-serif;
+        }
+        .user-card {
+            border: 2px solid #e5e7eb;
+            border-radius: 12px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .user-card:hover {
+            border-color: #3b82f6;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.15);
+        }
+        .user-card.selected {
+            border-color: #3b82f6;
+            background-color: #eff6ff;
+        }
+        .department-section {
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+        }
+        /* 强制设置乳白色背景 */
+        html, body {
+            background-color: #faf9f7 !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="p-6">
+        <!-- 页面头部 -->
+        <div class="flex justify-between items-center mb-6">
+            <div class="flex items-center">
+                <button onclick="closeModal()" class="mr-4 p-2 text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors">
+                    <i class="fas fa-times"></i>
+                </button>
+                <div>
+                    <h1 class="text-2xl font-bold text-gray-900">转交审批</h1>
+                    <p class="text-gray-600 mt-1">将合同 HT-2024-002 转交给其他人员审批</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- 左侧：选择转交对象 -->
+            <div class="lg:col-span-2">
+                <div class="bg-white rounded-xl shadow-sm p-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-lg font-semibold">选择转交对象</h3>
+                        <div class="flex items-center space-x-3">
+                            <input type="text" placeholder="搜索人员..." class="border border-gray-300 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-blue-500 focus:border-transparent" id="searchInput" onkeyup="searchUsers()">
+                            <select id="departmentFilter" class="border border-gray-300 rounded-lg px-3 py-2 text-sm" onchange="filterByDepartment()">
+                                <option value="">所有部门</option>
+                                <option value="财务部">财务部</option>
+                                <option value="行政部">行政部</option>
+                                <option value="医务部">医务部</option>
+                                <option value="采购部">采购部</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- 部门分组显示 -->
+                    <div class="space-y-6">
+                        <!-- 财务部 -->
+                        <div class="department-section p-4" data-department="财务部">
+                            <h4 class="font-medium text-gray-900 mb-3 flex items-center">
+                                <i class="fas fa-calculator text-blue-500 mr-2"></i>
+                                财务部
+                            </h4>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div class="user-card p-4" onclick="selectUser(this, 'wang-cfo')" data-name="王总监" data-department="财务部">
+                                    <div class="flex items-center">
+                                        <div class="w-12 h-12 bg-gradient-to-r from-blue-400 to-blue-600 rounded-full flex items-center justify-content text-white font-medium mr-3">
+                                            王
+                                        </div>
+                                        <div class="flex-1">
+                                            <h5 class="font-medium text-gray-900">王总监</h5>
+                                            <p class="text-sm text-gray-600">财务总监</p>
+                                            <div class="flex items-center mt-1">
+                                                <span class="inline-flex items-center px-2 py-1 rounded-full text-xs bg-green-100 text-green-800">
+                                                    <i class="fas fa-circle text-green-400 mr-1 text-xs"></i>在线
+                                                </span>
+                                                <span class="text-xs text-gray-500 ml-2">有审批权限</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="user-card p-4" onclick="selectUser(this, 'li-accountant')" data-name="李会计" data-department="财务部">
+                                    <div class="flex items-center">
+                                        <div class="w-12 h-12 bg-gradient-to-r from-green-400 to-green-600 rounded-full flex items-center justify-center text-white font-medium mr-3">
+                                            李
+                                        </div>
+                                        <div class="flex-1">
+                                            <h5 class="font-medium text-gray-900">李会计</h5>
+                                            <p class="text-sm text-gray-600">主办会计</p>
+                                            <div class="flex items-center mt-1">
+                                                <span class="inline-flex items-center px-2 py-1 rounded-full text-xs bg-yellow-100 text-yellow-800">
+                                                    <i class="fas fa-circle text-yellow-400 mr-1 text-xs"></i>忙碌
+                                                </span>
+                                                <span class="text-xs text-gray-500 ml-2">有审批权限</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 行政部 -->
+                        <div class="department-section p-4" data-department="行政部">
+                            <h4 class="font-medium text-gray-900 mb-3 flex items-center">
+                                <i class="fas fa-building text-purple-500 mr-2"></i>
+                                行政部
+                            </h4>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div class="user-card p-4" onclick="selectUser(this, 'zhang-admin')" data-name="张经理" data-department="行政部">
+                                    <div class="flex items-center">
+                                        <div class="w-12 h-12 bg-gradient-to-r from-purple-400 to-purple-600 rounded-full flex items-center justify-center text-white font-medium mr-3">
+                                            张
+                                        </div>
+                                        <div class="flex-1">
+                                            <h5 class="font-medium text-gray-900">张经理</h5>
+                                            <p class="text-sm text-gray-600">行政经理</p>
+                                            <div class="flex items-center mt-1">
+                                                <span class="inline-flex items-center px-2 py-1 rounded-full text-xs bg-green-100 text-green-800">
+                                                    <i class="fas fa-circle text-green-400 mr-1 text-xs"></i>在线
+                                                </span>
+                                                <span class="text-xs text-gray-500 ml-2">有审批权限</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="user-card p-4" onclick="selectUser(this, 'chen-assistant')" data-name="陈助理" data-department="行政部">
+                                    <div class="flex items-center">
+                                        <div class="w-12 h-12 bg-gradient-to-r from-red-400 to-red-600 rounded-full flex items-center justify-center text-white font-medium mr-3">
+                                            陈
+                                        </div>
+                                        <div class="flex-1">
+                                            <h5 class="font-medium text-gray-900">陈助理</h5>
+                                            <p class="text-sm text-gray-600">行政助理</p>
+                                            <div class="flex items-center mt-1">
+                                                <span class="inline-flex items-center px-2 py-1 rounded-full text-xs bg-gray-100 text-gray-800">
+                                                    <i class="fas fa-circle text-gray-400 mr-1 text-xs"></i>离线
+                                                </span>
+                                                <span class="text-xs text-gray-500 ml-2">无审批权限</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 医务部 -->
+                        <div class="department-section p-4" data-department="医务部">
+                            <h4 class="font-medium text-gray-900 mb-3 flex items-center">
+                                <i class="fas fa-user-md text-red-500 mr-2"></i>
+                                医务部
+                            </h4>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <div class="user-card p-4" onclick="selectUser(this, 'liu-director')" data-name="刘主任" data-department="医务部">
+                                    <div class="flex items-center">
+                                        <div class="w-12 h-12 bg-gradient-to-r from-red-400 to-red-600 rounded-full flex items-center justify-center text-white font-medium mr-3">
+                                            刘
+                                        </div>
+                                        <div class="flex-1">
+                                            <h5 class="font-medium text-gray-900">刘主任</h5>
+                                            <p class="text-sm text-gray-600">医务主任</p>
+                                            <div class="flex items-center mt-1">
+                                                <span class="inline-flex items-center px-2 py-1 rounded-full text-xs bg-green-100 text-green-800">
+                                                    <i class="fas fa-circle text-green-400 mr-1 text-xs"></i>在线
+                                                </span>
+                                                <span class="text-xs text-gray-500 ml-2">有审批权限</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右侧：转交详情 -->
+            <div class="lg:col-span-1">
+                <div class="bg-white rounded-xl shadow-sm p-6">
+                    <h3 class="text-lg font-semibold mb-4">转交详情</h3>
+                    
+                    <!-- 选中的人员信息 -->
+                    <div id="selectedUserInfo" class="hidden">
+                        <div class="border border-gray-200 rounded-lg p-4 mb-4">
+                            <h4 class="font-medium mb-2">转交给：</h4>
+                            <div id="selectedUserDisplay" class="flex items-center">
+                                <!-- 选中用户信息会在这里显示 -->
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 合同信息 -->
+                    <div class="border border-gray-200 rounded-lg p-4 mb-4">
+                        <h4 class="font-medium mb-2">合同信息：</h4>
+                        <div class="space-y-2 text-sm text-gray-600">
+                            <p><span class="font-medium">合同编号：</span>HT-2024-002</p>
+                            <p><span class="font-medium">合同名称：</span>医疗设备采购合同</p>
+                            <p><span class="font-medium">合同金额：</span>¥1,250,000</p>
+                            <p><span class="font-medium">当前状态：</span>财务审核中</p>
+                        </div>
+                    </div>
+
+                    <!-- 转交说明 -->
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">转交说明 <span class="text-red-500">*</span></label>
+                        <textarea id="transferReason" rows="4" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent" placeholder="请说明转交原因..."></textarea>
+                    </div>
+
+                    <!-- 转交选项 -->
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">转交类型</label>
+                        <div class="space-y-2">
+                            <label class="flex items-center">
+                                <input type="radio" name="transferType" value="temporary" class="mr-2" checked>
+                                <span class="text-sm">临时转交（我仍可查看进度）</span>
+                            </label>
+                            <label class="flex items-center">
+                                <input type="radio" name="transferType" value="permanent" class="mr-2">
+                                <span class="text-sm">完全转交（转移审批责任）</span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- 紧急程度 -->
+                    <div class="mb-6">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">紧急程度</label>
+                        <select id="urgencyLevel" class="w-full border border-gray-300 rounded-lg px-3 py-2">
+                            <option value="normal">普通</option>
+                            <option value="urgent">紧急</option>
+                            <option value="very-urgent">非常紧急</option>
+                        </select>
+                    </div>
+
+                    <!-- 操作按钮 -->
+                    <div class="space-y-3">
+                        <button onclick="confirmTransfer()" class="w-full bg-blue-500 text-white px-4 py-3 rounded-lg hover:bg-blue-600 transition-colors font-medium">
+                            <i class="fas fa-share mr-2"></i>确认转交
+                        </button>
+                        <button onclick="closeModal()" class="w-full bg-gray-500 text-white px-4 py-3 rounded-lg hover:bg-gray-600 transition-colors">
+                            <i class="fas fa-times mr-2"></i>取消
+                        </button>
+                    </div>
+
+                    <!-- 提示信息 -->
+                    <div id="noUserSelected" class="text-center py-8 text-gray-500">
+                        <i class="fas fa-user-plus text-3xl mb-2"></i>
+                        <p>请选择转交对象</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let selectedUserId = null;
+
+        function selectUser(element, userId) {
+            // 移除其他选中状态
+            document.querySelectorAll('.user-card').forEach(card => {
+                card.classList.remove('selected');
+            });
+            
+            // 添加选中状态
+            element.classList.add('selected');
+            selectedUserId = userId;
+            
+            // 显示选中用户信息
+            const userInfo = document.getElementById('selectedUserInfo');
+            const userDisplay = document.getElementById('selectedUserDisplay');
+            const noUserSelected = document.getElementById('noUserSelected');
+            
+            // 获取用户信息
+            const avatar = element.querySelector('.w-12').cloneNode(true);
+            avatar.className = 'w-10 h-10 bg-gradient-to-r from-blue-400 to-blue-600 rounded-full flex items-center justify-center text-white font-medium mr-3';
+            
+            const name = element.querySelector('h5').textContent;
+            const title = element.querySelector('p').textContent;
+            const status = element.querySelector('.inline-flex').textContent.trim();
+            
+            userDisplay.innerHTML = '';
+            userDisplay.appendChild(avatar);
+            userDisplay.innerHTML += `
+                <div>
+                    <h5 class="font-medium text-gray-900">${name}</h5>
+                    <p class="text-sm text-gray-600">${title}</p>
+                    <span class="text-xs text-gray-500">${status}</span>
+                </div>
+            `;
+            
+            userInfo.classList.remove('hidden');
+            noUserSelected.classList.add('hidden');
+        }
+
+        function searchUsers() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const userCards = document.querySelectorAll('.user-card');
+            
+            userCards.forEach(card => {
+                const name = card.dataset.name.toLowerCase();
+                const department = card.dataset.department.toLowerCase();
+                
+                if (name.includes(searchTerm) || department.includes(searchTerm)) {
+                    card.style.display = 'block';
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+        }
+
+        function filterByDepartment() {
+            const selectedDept = document.getElementById('departmentFilter').value;
+            const departmentSections = document.querySelectorAll('.department-section');
+            
+            if (selectedDept === '') {
+                departmentSections.forEach(section => {
+                    section.style.display = 'block';
+                });
+            } else {
+                departmentSections.forEach(section => {
+                    if (section.dataset.department === selectedDept) {
+                        section.style.display = 'block';
+                    } else {
+                        section.style.display = 'none';
+                    }
+                });
+            }
+        }
+
+        function confirmTransfer() {
+            if (!selectedUserId) {
+                alert('请选择转交对象');
+                return;
+            }
+            
+            const reason = document.getElementById('transferReason').value.trim();
+            if (!reason) {
+                alert('请填写转交说明');
+                return;
+            }
+            
+            const transferType = document.querySelector('input[name="transferType"]:checked').value;
+            const urgency = document.getElementById('urgencyLevel').value;
+            
+            const transferData = {
+                userId: selectedUserId,
+                reason: reason,
+                type: transferType,
+                urgency: urgency,
+                contractId: 'HT-2024-002'
+            };
+            
+            if (confirm('确认转交此合同审批？')) {
+                // 这里可以调用实际的转交API
+                console.log('转交数据：', transferData);
+                alert('转交成功！已通知相关人员。');
+                
+                // 如果是从父窗口打开的，可以回调
+                if (window.opener && window.opener.onTransferCompleted) {
+                    window.opener.onTransferCompleted(transferData);
+                }
+                
+                closeModal();
+            }
+        }
+
+        function closeModal() {
+            if (window.opener) {
+                window.close();
+            } else {
+                history.back();
+            }
+        }
+    </script>
+</body>
+</html> 

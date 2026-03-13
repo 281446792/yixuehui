@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>电子签名</title>
+    <link href="https://cdn.staticfile.org/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdn.staticfile.org/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet">
+    <style>
+        body {
+            font-family: Tahoma, Arial, Roboto, "Droid Sans", "Helvetica Neue", "Droid Sans Fallback", "Heiti SC", "Hiragino Sans GB", Simsun, sans-serif;
+        }
+        .signature-canvas {
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            cursor: crosshair;
+        }
+        .signature-canvas:hover {
+            border-color: #3b82f6;
+        }
+        .signature-preview {
+            border: 2px dashed #d1d5db;
+            border-radius: 8px;
+            min-height: 120px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .saved-signature {
+            border: 2px solid #e5e7eb;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .saved-signature:hover {
+            border-color: #3b82f6;
+            box-shadow: 0 4px 12px rgba(59, 130, 246, 0.15);
+        }
+        .saved-signature.selected {
+            border-color: #3b82f6;
+            background-color: #eff6ff;
+        }
+        /* 强制设置乳白色背景 */
+        html, body {
+            background-color: #faf9f7 !important;
+        }
+    </style>
+</head>
+<body>
+    <div class="p-6">
+        <!-- 页面头部 -->
+        <div class="flex justify-between items-center mb-6">
+            <div class="flex items-center">
+                <button onclick="closeModal()" class="mr-4 p-2 text-gray-600 hover:text-gray-800 hover:bg-gray-100 rounded-lg transition-colors">
+                    <i class="fas fa-times"></i>
+                </button>
+                <div>
+                    <h1 class="text-2xl font-bold text-gray-900">电子签名</h1>
+                    <p class="text-gray-600 mt-1">为合同 HT-2024-002 添加电子签名</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- 左侧：创建签名 -->
+            <div class="space-y-6">
+                <!-- 手写签名 -->
+                <div class="bg-white rounded-xl shadow-sm p-6">
+                    <h3 class="text-lg font-semibold mb-4">手写签名</h3>
+                    <div class="mb-4">
+                        <canvas id="signatureCanvas" class="signature-canvas w-full" width="400" height="200"></canvas>
+                    </div>
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center space-x-3">
+                            <button onclick="clearCanvas()" class="text-gray-600 hover:text-gray-800 px-3 py-2 rounded-lg border border-gray-300 hover:bg-gray-50 transition-colors">
+                                <i class="fas fa-eraser mr-1"></i>清除
+                            </button>
+                            <div class="flex items-center space-x-2">
+                                <label class="text-sm text-gray-600">笔触：</label>
+                                <input type="range" id="penSize" min="1" max="5" value="2" class="w-16">
+                                <span class="text-xs text-gray-500" id="penSizeValue">2px</span>
+                            </div>
+                        </div>
+                        <button onclick="saveHandwrittenSignature()" class="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition-colors">
+                            <i class="fas fa-save mr-2"></i>保存签名
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 上传签名 -->
+                <div class="bg-white rounded-xl shadow-sm p-6">
+                    <h3 class="text-lg font-semibold mb-4">上传签名图片</h3>
+                    <div class="signature-preview mb-4" id="uploadPreview">
+                        <div class="text-center text-gray-500">
+                            <i class="fas fa-cloud-upload-alt text-3xl mb-2"></i>
+                            <p>点击或拖拽图片到此处</p>
+                            <p class="text-xs">支持 PNG、JPG 格式</p>
+                        </div>
+                    </div>
+                    <input type="file" id="signatureFile" accept="image/*" class="hidden" onchange="previewUploadedSignature(event)">
+                    <div class="flex justify-between">
+                        <button onclick="document.getElementById('signatureFile').click()" class="text-gray-600 hover:text-gray-800 px-3 py-2 rounded-lg border border-gray-300 hover:bg-gray-50 transition-colors">
+                            <i class="fas fa-upload mr-1"></i>选择文件
+                        </button>
+                        <button onclick="saveUploadedSignature()" class="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition-colors">
+                            <i class="fas fa-save mr-2"></i>保存签名
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 文字签名 -->
+                <div class="bg-white rounded-xl shadow-sm p-6">
+                    <h3 class="text-lg font-semibold mb-4">文字签名</h3>
+                    <div class="mb-4">
+                        <input type="text" id="textSignature" placeholder="输入您的姓名" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                    </div>
+                    <div class="mb-4">
+                        <label class="block text-sm text-gray-600 mb-2">字体样式：</label>
+                        <select id="fontFamily" class="w-full border border-gray-300 rounded-lg px-3 py-2" onchange="updateTextPreview()">
+                            <option value="cursive">手写体</option>
+                            <option value="serif">宋体</option>
+                            <option value="sans-serif">黑体</option>
+                            <option value="monospace">等宽字体</option>
+                        </select>
+                    </div>
+                    <div class="signature-preview mb-4" id="textPreview">
+                        <div class="text-center text-gray-500">
+                            <p>文字签名预览</p>
+                        </div>
+                    </div>
+                    <button onclick="saveTextSignature()" class="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition-colors w-full">
+                        <i class="fas fa-save mr-2"></i>保存签名
+                    </button>
+                </div>
+            </div>
+
+            <!-- 右侧：已保存的签名 -->
+            <div>
+                <div class="bg-white rounded-xl shadow-sm p-6">
+                    <h3 class="text-lg font-semibold mb-4">已保存的签名</h3>
+                    
+                    <div class="space-y-4 mb-6" id="savedSignatures">
+                        <div class="saved-signature p-4" onclick="selectSignature(this, 'saved-1')">
+                            <div class="text-center">
+                                <div style="font-family: cursive; font-size: 24px; color: #1f2937;">李管理员</div>
+                                <p class="text-xs text-gray-500 mt-2">文字签名 - 2024-02-20</p>
+                            </div>
+                        </div>
+                        
+                        <div class="saved-signature p-4" onclick="selectSignature(this, 'saved-2')">
+                            <div class="text-center">
+                                <div class="flex justify-center items-center h-16">
+                                    <svg width="120" height="60" viewBox="0 0 120 60">
+                                        <path d="M10 30 Q 30 10, 50 30 T 90 30" stroke="#1f2937" stroke-width="2" fill="none"/>
+                                        <path d="M95 20 Q 100 30, 110 40" stroke="#1f2937" stroke-width="2" fill="none"/>
+                                    </svg>
+                                </div>
+                                <p class="text-xs text-gray-500 mt-2">手写签名 - 2024-02-19</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 选中的签名信息 -->
+                    <div id="selectedSignatureInfo" class="hidden border-t pt-4">
+                        <h4 class="font-medium mb-2">选中的签名</h4>
+                        <div class="bg-gray-50 rounded-lg p-3 mb-4">
+                            <div id="selectedSignaturePreview" class="text-center">
+                                <!-- 选中的签名预览 -->
+                            </div>
+                        </div>
+                        
+                        <div class="space-y-3">
+                            <div>
+                                <label class="block text-sm text-gray-600 mb-1">签名验证密码</label>
+                                <input type="password" id="signaturePassword" placeholder="输入密码确认身份" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent">
+                            </div>
+                            
+                            <div class="flex items-center">
+                                <input type="checkbox" id="agreeTerms" class="mr-2">
+                                <label for="agreeTerms" class="text-sm text-gray-600">我确认此签名代表本人意愿，具有法律效力</label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 操作按钮 -->
+                    <div class="border-t pt-4 mt-6">
+                        <div class="flex items-center space-x-3">
+                            <button onclick="confirmSignature()" class="bg-green-500 text-white px-6 py-3 rounded-lg hover:bg-green-600 transition-colors font-medium flex-1">
+                                <i class="fas fa-pen mr-2"></i>确认签名
+                            </button>
+                            <button onclick="deleteSignature()" class="bg-red-500 text-white px-4 py-3 rounded-lg hover:bg-red-600 transition-colors" title="删除选中签名">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let isDrawing = false;
+        let canvas, ctx;
+        let selectedSignatureId = null;
+
+        // 初始化画布
+        window.onload = function() {
+            canvas = document.getElementById('signatureCanvas');
+            ctx = canvas.getContext('2d');
+            
+            // 设置画布样式
+            ctx.strokeStyle = '#000';
+            ctx.lineWidth = 2;
+            ctx.lineCap = 'round';
+            
+            // 绑定鼠标事件
+            canvas.addEventListener('mousedown', startDrawing);
+            canvas.addEventListener('mousemove', draw);
+            canvas.addEventListener('mouseup', stopDrawing);
+            canvas.addEventListener('mouseout', stopDrawing);
+            
+            // 绑定触摸事件（移动端）
+            canvas.addEventListener('touchstart', handleTouch);
+            canvas.addEventListener('touchmove', handleTouch);
+            canvas.addEventListener('touchend', stopDrawing);
+            
+            // 笔触大小控制
+            document.getElementById('penSize').addEventListener('input', function(e) {
+                ctx.lineWidth = e.target.value;
+                document.getElementById('penSizeValue').textContent = e.target.value + 'px';
+            });
+            
+            // 文字签名实时预览
+            document.getElementById('textSignature').addEventListener('input', updateTextPreview);
+        };
+
+        function startDrawing(e) {
+            isDrawing = true;
+            draw(e);
+        }
+
+        function draw(e) {
+            if (!isDrawing) return;
+            
+            const rect = canvas.getBoundingClientRect();
+            const x = e.clientX - rect.left;
+            const y = e.clientY - rect.top;
+            
+            ctx.lineTo(x, y);
+            ctx.stroke();
+            ctx.beginPath();
+            ctx.moveTo(x, y);
+        }
+
+        function stopDrawing() {
+            if (!isDrawing) return;
+            isDrawing = false;
+            ctx.beginPath();
+        }
+
+        function handleTouch(e) {
+            e.preventDefault();
+            const touch = e.touches[0];
+            const mouseEvent = new MouseEvent(e.type === 'touchstart' ? 'mousedown' : 
+                                            e.type === 'touchmove' ? 'mousemove' : 'mouseup', {
+                clientX: touch.clientX,
+                clientY: touch.clientY
+            });
+            canvas.dispatchEvent(mouseEvent);
+        }
+
+        function clearCanvas() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+        }
+
+        function saveHandwrittenSignature() {
+            if (isCanvasEmpty()) {
+                alert('请先绘制签名');
+                return;
+            }
+            
+            const imageData = canvas.toDataURL();
+            addSavedSignature('手写签名', imageData, 'handwritten');
+            clearCanvas();
+            alert('签名已保存');
+        }
+
+        function isCanvasEmpty() {
+            const blank = document.createElement('canvas');
+            blank.width = canvas.width;
+            blank.height = canvas.height;
+            return canvas.toDataURL() === blank.toDataURL();
+        }
+
+        function previewUploadedSignature(event) {
+            const file = event.target.files[0];
+            if (file) {
+                const reader = new FileReader();
+                reader.onload = function(e) {
+                    const preview = document.getElementById('uploadPreview');
+                    preview.innerHTML = `<img src="${e.target.result}" class="max-w-full max-h-32 object-contain">`;
+                };
+                reader.readAsDataURL(file);
+            }
+        }
+
+        function saveUploadedSignature() {
+            const preview = document.getElementById('uploadPreview');
+            const img = preview.querySelector('img');
+            if (!img) {
+                alert('请先选择签名图片');
+                return;
+            }
+            
+            addSavedSignature('上传签名', img.src, 'uploaded');
+            document.getElementById('uploadPreview').innerHTML = `
+                <div class="text-center text-gray-500">
+                    <i class="fas fa-cloud-upload-alt text-3xl mb-2"></i>
+                    <p>点击或拖拽图片到此处</p>
+                    <p class="text-xs">支持 PNG、JPG 格式</p>
+                </div>
+            `;
+            document.getElementById('signatureFile').value = '';
+            alert('签名已保存');
+        }
+
+        function updateTextPreview() {
+            const text = document.getElementById('textSignature').value;
+            const fontFamily = document.getElementById('fontFamily').value;
+            const preview = document.getElementById('textPreview');
+            
+            if (text.trim()) {
+                preview.innerHTML = `<div style="font-family: ${fontFamily}; font-size: 24px; color: #1f2937;">${text}</div>`;
+            } else {
+                preview.innerHTML = '<div class="text-center text-gray-500"><p>文字签名预览</p></div>';
+            }
+        }
+
+        function saveTextSignature() {
+            const text = document.getElementById('textSignature').value.trim();
+            if (!text) {
+                alert('请输入签名文字');
+                return;
+            }
+            
+            const fontFamily = document.getElementById('fontFamily').value;
+            const signatureHtml = `<div style="font-family: ${fontFamily}; font-size: 24px; color: #1f2937;">${text}</div>`;
+            
+            addSavedSignature('文字签名', signatureHtml, 'text');
+            document.getElementById('textSignature').value = '';
+            updateTextPreview();
+            alert('签名已保存');
+        }
+
+        function addSavedSignature(type, data, category) {
+            const container = document.getElementById('savedSignatures');
+            const signatureId = 'saved-' + Date.now();
+            const today = new Date().toLocaleDateString('zh-CN');
+            
+            const signatureDiv = document.createElement('div');
+            signatureDiv.className = 'saved-signature p-4';
+            signatureDiv.onclick = () => selectSignature(signatureDiv, signatureId);
+            
+            let content;
+            if (category === 'handwritten' || category === 'uploaded') {
+                content = `
+                    <div class="text-center">
+                        <img src="${data}" class="max-w-full max-h-16 object-contain mx-auto">
+                        <p class="text-xs text-gray-500 mt-2">${type} - ${today}</p>
+                    </div>
+                `;
+            } else {
+                content = `
+                    <div class="text-center">
+                        ${data}
+                        <p class="text-xs text-gray-500 mt-2">${type} - ${today}</p>
+                    </div>
+                `;
+            }
+            
+            signatureDiv.innerHTML = content;
+            container.appendChild(signatureDiv);
+        }
+
+        function selectSignature(element, signatureId) {
+            // 移除其他选中状态
+            document.querySelectorAll('.saved-signature').forEach(sig => {
+                sig.classList.remove('selected');
+            });
+            
+            // 添加选中状态
+            element.classList.add('selected');
+            selectedSignatureId = signatureId;
+            
+            // 显示签名信息
+            const info = document.getElementById('selectedSignatureInfo');
+            const preview = document.getElementById('selectedSignaturePreview');
+            
+            preview.innerHTML = element.querySelector('.text-center').innerHTML;
+            info.classList.remove('hidden');
+        }
+
+        function confirmSignature() {
+            if (!selectedSignatureId) {
+                alert('请先选择一个签名');
+                return;
+            }
+            
+            const password = document.getElementById('signaturePassword').value;
+            const agreed = document.getElementById('agreeTerms').checked;
+            
+            if (!password) {
+                alert('请输入签名验证密码');
+                return;
+            }
+            
+            if (!agreed) {
+                alert('请确认签名条款');
+                return;
+            }
+            
+            // 模拟签名确认
+            if (confirm('确认使用此签名？')) {
+                alert('签名确认成功！');
+                // 这里可以将签名数据返回给父页面
+                if (window.opener && window.opener.onSignatureConfirmed) {
+                    window.opener.onSignatureConfirmed(selectedSignatureId);
+                }
+                closeModal();
+            }
+        }
+
+        function deleteSignature() {
+            if (!selectedSignatureId) {
+                alert('请先选择要删除的签名');
+                return;
+            }
+            
+            if (confirm('确认删除此签名？')) {
+                const selectedElement = document.querySelector('.saved-signature.selected');
+                selectedElement.remove();
+                document.getElementById('selectedSignatureInfo').classList.add('hidden');
+                selectedSignatureId = null;
+            }
+        }
+
+        function closeModal() {
+            if (window.opener) {
+                window.close();
+            } else {
+                history.back();
+            }
+        }
+    </script>
+</body>
+</html> 

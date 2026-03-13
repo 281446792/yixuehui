@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>合同审批</title>
+    <link href="https://cdn.staticfile.org/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdn.staticfile.org/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet">
+    <style>
+        /* 强制设置乳白色背景 */
+        html, body {
+            background-color: #faf9f7 !important;
+        }
+        
+        body {
+            font-family: Tahoma, Arial, Roboto, "Droid Sans", "Helvetica Neue", "Droid Sans Fallback", "Heiti SC", "Hiragino Sans GB", Simsun, sans-serif;
+        }
+        .approval-card {
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+            transition: all 0.3s ease;
+        }
+        .approval-card:hover {
+            box-shadow: 0 8px 25px rgba(0,0,0,0.1);
+        }
+        .priority-high {
+            border-left: 4px solid #ef4444;
+        }
+        .priority-medium {
+            border-left: 4px solid #f59e0b;
+        }
+        .priority-low {
+            border-left: 4px solid #10b981;
+        }
+        .process-step {
+            position: relative;
+        }
+        .process-step::after {
+            content: '';
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            width: 100px;
+            height: 2px;
+            background: #e5e7eb;
+            transform: translateX(-50%);
+        }
+        .process-step:last-child::after {
+            display: none;
+        }
+        .process-step.completed {
+            color: #059669;
+        }
+        .process-step.completed::after {
+            background: #059669;
+        }
+        .process-step.current {
+            color: #2563eb;
+        }
+        .signature-pad {
+            border: 2px dashed #d1d5db;
+            border-radius: 8px;
+            height: 200px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .document-preview {
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            min-height: 400px;
+        }
+    </style>
+</head>
+<body>
+    <div class="p-6">
+        <!-- 页面头部 -->
+        <div class="flex justify-between items-center mb-6">
+            <div>
+                <h1 class="text-2xl font-bold text-gray-900">合同审批</h1>
+                <p class="text-gray-600 mt-1">处理待审批的合同申请</p>
+            </div>
+            <div class="flex items-center space-x-4">
+                <span class="bg-red-100 text-red-800 px-3 py-1 rounded-full text-sm font-medium">
+                    <i class="fas fa-exclamation-triangle mr-1"></i>
+                    2件逾期
+                </span>
+                <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm font-medium">
+                    <i class="fas fa-clock mr-1"></i>
+                    12件待处理
+                </span>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- 左侧：待审批列表 -->
+            <div class="lg:col-span-1">
+                <div class="bg-white rounded-xl shadow-sm p-6">
+                    <h3 class="text-lg font-semibold mb-4">待审批列表</h3>
+                    
+                    <!-- 筛选选项 -->
+                    <div class="mb-4">
+                        <select class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm">
+                            <option>按优先级排序</option>
+                            <option>按时间排序</option>
+                            <option>按金额排序</option>
+                        </select>
+                    </div>
+
+                    <!-- 审批项目列表 -->
+                    <div class="space-y-4">
+                        <div class="approval-card priority-high p-4 cursor-pointer" onclick="loadApprovalDetails('HT-2024-002')">
+                            <div class="flex justify-between items-start mb-2">
+                                <span class="text-xs font-medium text-red-600 bg-red-50 px-2 py-1 rounded">逾期2天</span>
+                                <span class="text-xs text-gray-500">¥125万</span>
+                            </div>
+                            <h4 class="font-medium text-gray-900 mb-1">医疗设备采购合同</h4>
+                            <p class="text-sm text-gray-600 mb-2">上海医疗器械有限公司</p>
+                            <div class="flex justify-between items-center text-xs text-gray-500">
+                                <span>HT-2024-002</span>
+                                <span>申请人：张主任</span>
+                            </div>
+                        </div>
+
+                        <div class="approval-card priority-medium p-4 cursor-pointer" onclick="loadApprovalDetails('HT-2024-006')">
+                            <div class="flex justify-between items-start mb-2">
+                                <span class="text-xs font-medium text-orange-600 bg-orange-50 px-2 py-1 rounded">今天到期</span>
+                                <span class="text-xs text-gray-500">¥58万</span>
+                            </div>
+                            <h4 class="font-medium text-gray-900 mb-1">场地租赁合同</h4>
+                            <p class="text-sm text-gray-600 mb-2">中关村物业管理公司</p>
+                            <div class="flex justify-between items-center text-xs text-gray-500">
+                                <span>HT-2024-006</span>
+                                <span>申请人：李经理</span>
+                            </div>
+                        </div>
+
+                        <div class="approval-card priority-low p-4 cursor-pointer" onclick="loadApprovalDetails('HT-2024-007')">
+                            <div class="flex justify-between items-start mb-2">
+                                <span class="text-xs font-medium text-green-600 bg-green-50 px-2 py-1 rounded">3天内</span>
+                                <span class="text-xs text-gray-500">¥12万</span>
+                            </div>
+                            <h4 class="font-medium text-gray-900 mb-1">软件服务合同</h4>
+                            <p class="text-sm text-gray-600 mb-2">北京软件科技公司</p>
+                            <div class="flex justify-between items-center text-xs text-gray-500">
+                                <span>HT-2024-007</span>
+                                <span>申请人：王工程师</span>
+                            </div>
+                        </div>
+
+                        <div class="approval-card priority-low p-4 cursor-pointer" onclick="loadApprovalDetails('HT-2024-008')">
+                            <div class="flex justify-between items-start mb-2">
+                                <span class="text-xs font-medium text-blue-600 bg-blue-50 px-2 py-1 rounded">新提交</span>
+                                <span class="text-xs text-gray-500">¥35万</span>
+                            </div>
+                            <h4 class="font-medium text-gray-900 mb-1">培训服务合同</h4>
+                            <p class="text-sm text-gray-600 mb-2">教育培训机构</p>
+                            <div class="flex justify-between items-center text-xs text-gray-500">
+                                <span>HT-2024-008</span>
+                                <span>申请人：陈主管</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右侧：审批详情 -->
+            <div class="lg:col-span-2">
+                <div class="bg-white rounded-xl shadow-sm p-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-lg font-semibold">审批详情</h3>
+                        <span class="text-sm text-gray-500" id="contract-id">请选择待审批合同</span>
+                    </div>
+
+                    <!-- 合同基本信息 -->
+                    <div id="contract-details" class="hidden">
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">合同名称</label>
+                                <p class="text-gray-900" id="contract-name">医疗设备采购合同</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">合同编号</label>
+                                <p class="text-gray-900" id="contract-number">HT-2024-002</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">签约方</label>
+                                <p class="text-gray-900" id="contract-party">上海医疗器械有限公司</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">合同金额</label>
+                                <p class="text-gray-900 font-semibold" id="contract-amount">¥ 1,250,000</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">申请人</label>
+                                <p class="text-gray-900" id="applicant">张主任</p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">申请时间</label>
+                                <p class="text-gray-900" id="apply-time">2024-02-20 14:30</p>
+                            </div>
+                        </div>
+
+                        <!-- 审批流程 -->
+                        <div class="mb-6">
+                            <h4 class="text-md font-medium mb-4">审批流程</h4>
+                            <div class="flex items-center justify-between">
+                                <div class="process-step completed text-center">
+                                    <div class="w-10 h-10 bg-green-500 rounded-full flex items-center justify-center text-white mb-2 mx-auto">
+                                        <i class="fas fa-check"></i>
+                                    </div>
+                                    <p class="text-sm font-medium">部门主管</p>
+                                    <p class="text-xs text-gray-500">已审批</p>
+                                </div>
+                                <div class="process-step current text-center">
+                                    <div class="w-10 h-10 bg-blue-500 rounded-full flex items-center justify-center text-white mb-2 mx-auto">
+                                        <i class="fas fa-user"></i>
+                                    </div>
+                                    <p class="text-sm font-medium">财务审核</p>
+                                    <p class="text-xs text-gray-500">当前节点</p>
+                                </div>
+                                <div class="process-step text-center">
+                                    <div class="w-10 h-10 bg-gray-300 rounded-full flex items-center justify-center text-white mb-2 mx-auto">
+                                        <i class="fas fa-crown"></i>
+                                    </div>
+                                    <p class="text-sm font-medium">总经理</p>
+                                    <p class="text-xs text-gray-500">待审批</p>
+                                </div>
+                                <div class="process-step text-center">
+                                    <div class="w-10 h-10 bg-gray-300 rounded-full flex items-center justify-center text-white mb-2 mx-auto">
+                                        <i class="fas fa-stamp"></i>
+                                    </div>
+                                    <p class="text-sm font-medium">盖章</p>
+                                    <p class="text-xs text-gray-500">待执行</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 历史审批意见 -->
+                        <div class="mb-6">
+                            <h4 class="text-md font-medium mb-4">历史审批意见</h4>
+                            <div class="space-y-3">
+                                <div class="border-l-4 border-green-400 pl-4 py-2 bg-green-50">
+                                    <div class="flex justify-between items-center mb-1">
+                                        <span class="text-sm font-medium text-green-800">部门主管 - 李经理</span>
+                                        <span class="text-xs text-green-600">2024-02-21 09:15</span>
+                                    </div>
+                                    <p class="text-sm text-green-700">同意该采购申请，设备确实为科室必需，建议加快审批流程。</p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 合同文件预览 -->
+                        <div class="mb-6">
+                            <h4 class="text-md font-medium mb-4">合同文件</h4>
+                            <div class="document-preview p-4 flex items-center justify-center">
+                                <div class="text-center">
+                                    <i class="fas fa-file-pdf text-red-500 text-4xl mb-2"></i>
+                                    <p class="text-gray-600 mb-3">医疗设备采购合同.pdf</p>
+                                    <button onclick="openDocumentPreview()" class="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition-colors text-sm">
+                                        <i class="fas fa-eye mr-2"></i>预览文档
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 审批操作 -->
+                        <div class="border-t pt-6">
+                            <h4 class="text-md font-medium mb-4">审批操作</h4>
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">审批意见</label>
+                                    <textarea rows="4" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500 focus:border-transparent" 
+                                              placeholder="请输入审批意见..."></textarea>
+                                </div>
+                                
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">电子签名</label>
+                                    <div class="signature-pad">
+                                        <div class="text-center text-gray-500">
+                                            <i class="fas fa-signature text-2xl mb-2"></i>
+                                            <p>点击此处添加电子签名</p>
+                                            <button onclick="openSignaturePad()" class="mt-2 bg-gray-500 text-white px-4 py-1 rounded text-sm">
+                                                添加签名
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="flex items-center space-x-4">
+                                    <button onclick="approveContract()" class="bg-green-500 text-white px-6 py-3 rounded-lg hover:bg-green-600 transition-colors font-medium">
+                                        <i class="fas fa-check mr-2"></i>通过审批
+                                    </button>
+                                    <button onclick="rejectContract()" class="bg-red-500 text-white px-6 py-3 rounded-lg hover:bg-red-600 transition-colors font-medium">
+                                        <i class="fas fa-times mr-2"></i>拒绝申请
+                                    </button>
+                                    <button onclick="openTransferModal()" class="bg-gray-500 text-white px-6 py-3 rounded-lg hover:bg-gray-600 transition-colors font-medium">
+                                        <i class="fas fa-share mr-2"></i>转交他人
+                                    </button>
+                                    <button onclick="postponeContract()" class="bg-yellow-500 text-white px-6 py-3 rounded-lg hover:bg-yellow-600 transition-colors font-medium">
+                                        <i class="fas fa-pause mr-2"></i>暂缓处理
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 默认提示 -->
+                    <div id="default-prompt" class="text-center py-12">
+                        <i class="fas fa-clipboard-list text-gray-300 text-6xl mb-4"></i>
+                        <h4 class="text-lg font-medium text-gray-500 mb-2">请选择待审批合同</h4>
+                        <p class="text-gray-400">从左侧列表中选择一个合同来查看详情和进行审批操作</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function loadApprovalDetails(contractId) {
+            // 隐藏默认提示
+            document.getElementById('default-prompt').classList.add('hidden');
+            // 显示合同详情
+            document.getElementById('contract-details').classList.remove('hidden');
+            // 更新合同ID
+            document.getElementById('contract-id').textContent = contractId;
+            
+            // 移除其他卡片的活动状态
+            document.querySelectorAll('.approval-card').forEach(card => {
+                card.classList.remove('ring-2', 'ring-blue-500');
+            });
+            
+            // 添加当前卡片的活动状态
+            event.currentTarget.classList.add('ring-2', 'ring-blue-500');
+        }
+
+        // 审批操作
+        function approveContract() {
+            const opinion = document.querySelector('textarea').value;
+            if (!opinion.trim()) {
+                alert('请输入审批意见');
+                return;
+            }
+            
+            if (confirm('确认通过该合同审批？')) {
+                // 这里可以添加实际的审批逻辑
+                alert('审批通过成功！');
+                // 可以刷新页面或更新状态
+            }
+        }
+
+        function rejectContract() {
+            const opinion = document.querySelector('textarea').value;
+            if (!opinion.trim()) {
+                alert('请输入拒绝理由');
+                return;
+            }
+            
+            if (confirm('确认拒绝该合同申请？')) {
+                // 这里可以添加实际的拒绝逻辑
+                alert('已拒绝该合同申请');
+            }
+        }
+
+        // 居中打开弹窗的通用函数
+        function openCenteredWindow(url, width, height, name = '_blank') {
+            const screenWidth = window.screen.availWidth;
+            const screenHeight = window.screen.availHeight;
+            
+            const left = (screenWidth - width) / 2;
+            const top = (screenHeight - height) / 2;
+            
+            const features = `width=${width},height=${height},left=${left},top=${top},resizable=yes,scrollbars=yes,status=no,toolbar=no,menubar=no,location=no`;
+            
+            return window.open(url, name, features);
+        }
+
+        // 打开文档预览页面
+        function openDocumentPreview() {
+            openCenteredWindow('contract-preview.html', 1200, 800, 'contract-preview');
+        }
+
+        // 打开电子签名页面
+        function openSignaturePad() {
+            openCenteredWindow('signature-pad.html', 1000, 700, 'signature-pad');
+        }
+
+        // 打开转交他人页面
+        function openTransferModal() {
+            openCenteredWindow('transfer-approval.html', 1200, 800, 'transfer-approval');
+        }
+
+        // 暂缓处理
+        function postponeContract() {
+            const opinion = document.querySelector('textarea').value;
+            if (!opinion.trim()) {
+                alert('请输入暂缓理由');
+                return;
+            }
+            
+            if (confirm('确认暂缓处理该合同？')) {
+                alert('已暂缓处理该合同申请');
+            }
+        }
+
+        // 签名确认回调
+        function onSignatureConfirmed(signatureId) {
+            // 更新签名区域显示
+            const signaturePad = document.querySelector('.signature-pad');
+            signaturePad.innerHTML = `
+                <div class="text-center text-green-600">
+                    <i class="fas fa-check-circle text-3xl mb-2"></i>
+                    <p>签名已添加</p>
+                    <button onclick="openSignaturePad()" class="mt-2 bg-blue-500 text-white px-4 py-1 rounded text-sm">
+                        重新签名
+                    </button>
+                </div>
+            `;
+        }
+
+        // 转交完成回调
+        function onTransferCompleted(transferData) {
+            alert('合同已成功转交给 ' + transferData.userId);
+            // 可以更新页面状态或刷新列表
+        }
+    </script>
+</body>
+</html> 

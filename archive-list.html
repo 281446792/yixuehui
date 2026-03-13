@@ -1,0 +1,2705 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>档案管理</title>
+    <link href="https://cdn.staticfile.org/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdn.staticfile.org/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet">
+    <link href="modern-design-system.css" rel="stylesheet">
+    <style>
+        /* 强制设置乳白色背景 */
+        html, body {
+            background-color: #faf9f7 !important;
+        }
+        
+        body {
+            font-family: var(--font-sans);
+        }
+        
+        /* 档案卡片增强样式 */
+        .archive-card {
+            background: white;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            overflow: hidden;
+            position: relative;
+        }
+        
+        .archive-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 4px;
+            height: 100%;
+            background: var(--gradient-primary);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .archive-card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-xl);
+        }
+        
+        .archive-card:hover::before {
+            opacity: 1;
+        }
+        
+        .archive-card.category-hr::before { background: var(--gradient-danger); }
+        .archive-card.category-finance::before { background: var(--gradient-success); }
+        .archive-card.category-meeting::before { background: var(--gradient-info); }
+        .archive-card.category-contract::before { background: var(--gradient-warning); }
+        .archive-card.category-academic::before { background: var(--gradient-purple); }
+        
+        /* 分类树现代化 */
+        .category-tree {
+            background: white;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            overflow: hidden;
+        }
+        
+        .tree-node {
+            padding: var(--space-md);
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-bottom: var(--space-xs);
+            display: flex;
+            align-items: center;
+            position: relative;
+        }
+        
+        .tree-node:hover {
+            background: var(--gray-50);
+            transform: translateX(4px);
+        }
+        
+        .tree-node.active {
+            background: rgba(59, 130, 246, 0.1);
+            color: var(--primary-600);
+            font-weight: 600;
+        }
+        
+        .tree-node.active::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 3px;
+            background: var(--primary-500);
+            border-radius: 0 var(--radius-sm) var(--radius-sm) 0;
+        }
+        
+        .tree-children {
+            margin-left: var(--space-lg);
+            padding-left: var(--space-lg);
+            border-left: 2px solid var(--gray-200);
+            position: relative;
+        }
+        
+        .tree-children::before {
+            content: '';
+            position: absolute;
+            left: -1px;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: var(--gradient-primary);
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        
+        .tree-node.parent:hover + .tree-children::before,
+        .tree-children:hover::before {
+            opacity: 0.3;
+        }
+        
+        /* 文件图标增强 */
+        .file-icon {
+            width: 48px;
+            height: 48px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: var(--radius-lg);
+            font-size: 20px;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .file-icon::before {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: var(--gradient-primary);
+            opacity: 0.1;
+            border-radius: var(--radius-lg);
+        }
+        
+        .file-icon.pdf { 
+            background: rgba(220, 38, 38, 0.1); 
+            color: #dc2626;
+            border: 1px solid rgba(220, 38, 38, 0.2);
+        }
+        .file-icon.doc { 
+            background: rgba(37, 99, 235, 0.1); 
+            color: #2563eb;
+            border: 1px solid rgba(37, 99, 235, 0.2);
+        }
+        .file-icon.xls { 
+            background: rgba(5, 150, 105, 0.1); 
+            color: #059669;
+            border: 1px solid rgba(5, 150, 105, 0.2);
+        }
+        .file-icon.img { 
+            background: rgba(217, 119, 6, 0.1); 
+            color: #d97706;
+            border: 1px solid rgba(217, 119, 6, 0.2);
+        }
+        .file-icon.other { 
+            background: rgba(107, 114, 128, 0.1); 
+            color: #6b7280;
+            border: 1px solid rgba(107, 114, 128, 0.2);
+        }
+        
+        /* 统计信息卡片 */
+        .stats-card {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: var(--space-xl);
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--gray-200);
+            transition: all 0.3s ease;
+        }
+        
+        .stats-card:hover {
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-lg);
+        }
+        
+        .stats-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: var(--space-md) 0;
+            border-bottom: 1px solid var(--gray-100);
+        }
+        
+        .stats-item:last-child {
+            border-bottom: none;
+        }
+        
+        .stats-label {
+            color: var(--gray-600);
+            font-size: 14px;
+        }
+        
+        .stats-value {
+            font-weight: 600;
+            font-size: 16px;
+        }
+        
+        /* 页面头部增强 */
+        .page-header {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: var(--space-xl);
+            box-shadow: var(--shadow-sm);
+            margin-bottom: var(--space-xl);
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .page-header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: var(--gradient-primary);
+        }
+        
+        .breadcrumb {
+            display: flex;
+            align-items: center;
+            gap: var(--space-xs);
+            margin-bottom: var(--space-md);
+            font-size: 14px;
+        }
+        
+        .breadcrumb-item {
+            color: var(--gray-500);
+            transition: color 0.3s ease;
+        }
+        
+        .breadcrumb-item:hover {
+            color: var(--primary-500);
+        }
+        
+        .breadcrumb-item.active {
+            color: var(--primary-600);
+            font-weight: 500;
+        }
+        
+        .breadcrumb-separator {
+            color: var(--gray-400);
+        }
+        
+        /* 视图切换按钮 */
+        .btn-view {
+            padding: var(--space-xs) var(--space-md);
+            border: none;
+            background: transparent;
+            color: var(--gray-500);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+        }
+        
+        .btn-view:hover {
+            background: var(--gray-100);
+            color: var(--gray-700);
+        }
+        
+        .btn-view.active {
+            background: var(--primary-500);
+            color: white;
+        }
+        
+        /* 档案网格布局 */
+        .archive-grid {
+            display: grid;
+            gap: var(--space-lg);
+        }
+        
+        .archive-grid.card-view {
+            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+        }
+        
+        .archive-grid.list-view {
+            grid-template-columns: 1fr;
+        }
+        
+        .archive-grid.grid-view {
+            grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+        }
+        
+        /* 档案卡片内容 */
+        .archive-content {
+            padding: var(--space-lg);
+        }
+        
+        .archive-header {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            margin-bottom: var(--space-md);
+        }
+        
+        .archive-meta {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: var(--space-sm);
+            margin: var(--space-md) 0;
+            font-size: 12px;
+            color: var(--gray-500);
+        }
+        
+        .archive-actions {
+            display: flex;
+            gap: var(--space-xs);
+            margin-top: var(--space-md);
+        }
+        
+        .archive-actions .btn {
+            flex: 1;
+            padding: var(--space-sm) var(--space-md);
+            font-size: 12px;
+        }
+        
+        .archive-borrowed-info {
+            background: rgba(245, 158, 11, 0.1);
+            border: 1px solid rgba(245, 158, 11, 0.2);
+            border-radius: var(--radius-md);
+            padding: var(--space-sm);
+            margin: var(--space-md) 0;
+            font-size: 12px;
+            color: var(--warning);
+        }
+        
+        /* 分页样式 */
+        .pagination {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            gap: var(--space-xs);
+            margin-top: var(--space-xl);
+            padding: var(--space-lg);
+        }
+        
+        .pagination button {
+            padding: var(--space-sm) var(--space-md);
+            border: 1px solid var(--gray-300);
+            background: white;
+            color: var(--gray-600);
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        
+        .pagination button:hover {
+            background: var(--gray-50);
+            border-color: var(--primary-500);
+            color: var(--primary-600);
+        }
+        
+        .pagination button.active {
+            background: var(--primary-500);
+            border-color: var(--primary-500);
+            color: white;
+        }
+        
+        .pagination button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+        
+        .pagination-btn {
+            padding: var(--space-sm) var(--space-md);
+            border: 1px solid var(--gray-300);
+            background: white;
+            color: var(--gray-600);
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-size: 14px;
+            min-width: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .pagination-btn:hover:not(:disabled) {
+            background: var(--gray-50);
+            border-color: var(--primary-500);
+            color: var(--primary-600);
+        }
+        
+        .pagination-btn.active {
+            background: var(--primary-500);
+            border-color: var(--primary-500);
+            color: white;
+        }
+        
+        .pagination-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+    </style>
+</head>
+<body>
+    <div class="p-6 min-h-screen">
+
+
+        <!-- 页面头部 -->
+        <div class="page-header">
+            <div class="flex justify-between items-start">
+                <div>
+                    <h1 class="text-3xl font-bold text-gray-900 mb-2">档案管理</h1>
+                    <p class="text-gray-600">管理和查看组织档案资料，支持分类浏览和快速检索</p>
+                    
+                    <!-- 快速统计 -->
+                    <div class="flex items-center gap-6 mt-4">
+                        <div class="flex items-center gap-2">
+                            <div class="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center">
+                                <i class="fas fa-folder text-blue-600 text-sm"></i>
+                            </div>
+                            <div>
+                                <div class="text-lg font-bold text-gray-900">1,247</div>
+                                <div class="text-xs text-gray-500">总档案</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <div class="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center">
+                                <i class="fas fa-check-circle text-green-600 text-sm"></i>
+                            </div>
+                            <div>
+                                <div class="text-lg font-bold text-gray-900">1,224</div>
+                                <div class="text-xs text-gray-500">在库</div>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <div class="w-8 h-8 bg-orange-100 rounded-lg flex items-center justify-center">
+                                <i class="fas fa-clock text-orange-600 text-sm"></i>
+                            </div>
+                            <div>
+                                <div class="text-lg font-bold text-gray-900">23</div>
+                                <div class="text-xs text-gray-500">在借</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <button class="btn btn-outline">
+                        <i class="fas fa-download mr-2"></i>导出清单
+                    </button>
+                    <button class="btn btn-gradient">
+                        <i class="fas fa-upload mr-2"></i>上传档案
+                    </button>
+                    <button class="btn btn-primary">
+                        <i class="fas fa-plus mr-2"></i>新建档案
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 搜索和过滤器 -->
+        <div class="filter-panel">
+            <div class="mb-6">
+                <div class="search-container mx-auto">
+                    <input type="text" 
+                           class="search-input" 
+                           placeholder="搜索档案名称、编号、关键词..."
+                           id="archiveSearch">
+                    <i class="fas fa-search search-icon"></i>
+                </div>
+            </div>
+            
+            <div class="filter-group">
+                <div class="filter-field">
+                    <label class="filter-label">档案分类</label>
+                    <select class="filter-select">
+                        <option value="">全部分类</option>
+                        <option value="hr">人事类</option>
+                        <option value="finance">财务类</option>
+                        <option value="meeting">会议类</option>
+                        <option value="contract">合同类</option>
+                        <option value="academic">学术类</option>
+                    </select>
+                </div>
+                
+                <div class="filter-field">
+                    <label class="filter-label">档案状态</label>
+                    <select class="filter-select">
+                        <option value="">全部状态</option>
+                        <option value="available">在库</option>
+                        <option value="borrowed">在借</option>
+                        <option value="reserved">预约中</option>
+                    </select>
+                </div>
+                
+                <div class="filter-field">
+                    <label class="filter-label">文件类型</label>
+                    <select class="filter-select">
+                        <option value="">全部类型</option>
+                        <option value="pdf">PDF文档</option>
+                        <option value="doc">Word文档</option>
+                        <option value="xls">Excel表格</option>
+                        <option value="img">图片文件</option>
+                    </select>
+                </div>
+                
+                <div class="filter-field">
+                    <label class="filter-label">创建时间</label>
+                    <input type="date" class="filter-input">
+                </div>
+            </div>
+            
+            <div class="filter-actions">
+                <button class="btn btn-ghost">
+                    <i class="fas fa-redo mr-2"></i>重置
+                </button>
+                <button class="btn btn-primary">
+                    <i class="fas fa-search mr-2"></i>搜索
+                </button>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+            <!-- 左侧：分类树 -->
+            <div class="lg:col-span-1">
+                <div class="category-tree">
+                    <div class="p-6 border-b border-gray-200">
+                        <h3 class="text-lg font-semibold mb-2">档案分类</h3>
+                        <p class="text-sm text-gray-500">点击分类查看对应档案</p>
+                    </div>
+                    
+                    <div class="p-4 space-y-2">
+                        <!-- 综合类 -->
+                        <div>
+                            <div class="tree-node parent" onclick="toggleCategory('comprehensive')">
+                                <i class="fas fa-folder-open mr-3 text-blue-500"></i>
+                                <span class="flex-1">综合类</span>
+                                <span class="text-xs bg-gray-100 px-2 py-1 rounded-full mr-2">371</span>
+                                <i class="fas fa-chevron-down text-sm text-gray-400" id="comprehensive-arrow"></i>
+                            </div>
+                            <div class="tree-children" id="comprehensive-children">
+                                <div class="tree-node" onclick="selectCategory('hr')">
+                                    <i class="fas fa-users mr-3 text-red-500"></i>
+                                    <span class="flex-1">人事类</span>
+                                    <span class="text-xs text-gray-500">126</span>
+                                </div>
+                                <div class="tree-node" onclick="selectCategory('party')">
+                                    <i class="fas fa-flag mr-3 text-red-600"></i>
+                                    <span class="flex-1">党务类</span>
+                                    <span class="text-xs text-gray-500">89</span>
+                                </div>
+                                <div class="tree-node" onclick="selectCategory('admin')">
+                                    <i class="fas fa-cog mr-3 text-gray-600"></i>
+                                    <span class="flex-1">行政类</span>
+                                    <span class="text-xs text-gray-500">156</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 业务类 -->
+                        <div>
+                            <div class="tree-node parent" onclick="toggleCategory('business')">
+                                <i class="fas fa-folder-open mr-3 text-green-500"></i>
+                                <span class="flex-1">业务类</span>
+                                <span class="text-xs bg-gray-100 px-2 py-1 rounded-full mr-2">346</span>
+                                <i class="fas fa-chevron-down text-sm text-gray-400" id="business-arrow"></i>
+                            </div>
+                            <div class="tree-children" id="business-children">
+                                <div class="tree-node active" onclick="selectCategory('academic')">
+                                    <i class="fas fa-graduation-cap mr-3 text-purple-500"></i>
+                                    <span class="flex-1">学术活动</span>
+                                    <span class="text-xs text-gray-500">234</span>
+                                </div>
+                                <div class="tree-node" onclick="selectCategory('government')">
+                                    <i class="fas fa-landmark mr-3 text-blue-600"></i>
+                                    <span class="flex-1">政府职能</span>
+                                    <span class="text-xs text-gray-500">67</span>
+                                </div>
+                                <div class="tree-node" onclick="selectCategory('cooperation')">
+                                    <i class="fas fa-handshake mr-3 text-green-600"></i>
+                                    <span class="flex-1">合作交流</span>
+                                    <span class="text-xs text-gray-500">45</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 财务类 -->
+                        <div>
+                            <div class="tree-node parent" onclick="toggleCategory('finance')">
+                                <i class="fas fa-folder mr-3 text-yellow-500"></i>
+                                <span class="flex-1">财务类</span>
+                                <span class="text-xs bg-gray-100 px-2 py-1 rounded-full mr-2">278</span>
+                                <i class="fas fa-chevron-right text-sm text-gray-400" id="finance-arrow"></i>
+                            </div>
+                        </div>
+
+                        <!-- 合同类 -->
+                        <div>
+                            <div class="tree-node parent" onclick="toggleCategory('contract')">
+                                <i class="fas fa-folder mr-3 text-orange-500"></i>
+                                <span class="flex-1">合同类</span>
+                                <span class="text-xs bg-gray-100 px-2 py-1 rounded-full mr-2">252</span>
+                                <i class="fas fa-chevron-right text-sm text-gray-400" id="contract-arrow"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- 分类统计 -->
+                    <div class="border-t border-gray-200">
+                        <div class="stats-card">
+                            <h4 class="text-sm font-semibold text-gray-700 mb-4">统计信息</h4>
+                            <div class="space-y-3">
+                                <div class="stats-item">
+                                    <span class="stats-label">总档案数</span>
+                                    <span class="stats-value text-gray-900">1,247</span>
+                                </div>
+                                <div class="stats-item">
+                                    <span class="stats-label">在库档案</span>
+                                    <span class="stats-value text-green-600">1,224</span>
+                                </div>
+                                <div class="stats-item">
+                                    <span class="stats-label">在借档案</span>
+                                    <span class="stats-value text-orange-600">23</span>
+                                </div>
+                                <div class="stats-item">
+                                    <span class="stats-label">本月新增</span>
+                                    <span class="stats-value text-blue-600">15</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右侧：档案列表 -->
+            <div class="lg:col-span-3">
+                <!-- 操作栏 -->
+                <div class="bg-white rounded-lg shadow-sm border border-gray-200 p-4 mb-6">
+                    <div class="flex justify-between items-center">
+                        <div class="flex items-center space-x-4">
+                            <div class="flex items-center gap-2">
+                                <span class="status-badge primary">
+                                    <span class="status-indicator"></span>
+                                    234 条档案
+                                </span>
+                                <span class="text-gray-400">|</span>
+                                <span class="text-sm text-gray-600">学术活动</span>
+                            </div>
+                            <div class="flex items-center space-x-2">
+                                <input type="checkbox" id="selectAll" class="row-checkbox">
+                                <label for="selectAll" class="text-sm text-gray-600">全选</label>
+                            </div>
+                        </div>
+                        
+                        <div class="flex items-center space-x-3">
+                            <div class="flex items-center gap-2">
+                                <label class="text-sm text-gray-600">排序：</label>
+                                <select class="filter-select py-1 px-3 text-sm">
+                                    <option>最新创建</option>
+                                    <option>名称 A-Z</option>
+                                    <option>文件大小</option>
+                                    <option>借阅次数</option>
+                                </select>
+                            </div>
+                            <div class="flex border border-gray-300 rounded-lg overflow-hidden">
+                                <button class="btn-view active" onclick="toggleView('card')" id="card-view" title="卡片视图">
+                                    <i class="fas fa-th-large"></i>
+                                </button>
+                                <button class="btn-view" onclick="toggleView('list')" id="list-view" title="列表视图">
+                                    <i class="fas fa-list"></i>
+                                </button>
+                                <button class="btn-view" onclick="toggleView('grid')" id="grid-view" title="网格视图">
+                                    <i class="fas fa-th"></i>
+                                </button>
+                            </div>
+                            <button class="btn btn-outline btn-sm">
+                                <i class="fas fa-download mr-2"></i>批量下载
+                            </button>
+                            <button class="btn btn-primary btn-sm">
+                                <i class="fas fa-hand-holding mr-2"></i>批量借阅
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 档案卡片列表 -->
+                <div class="archive-grid card-view" id="archive-grid">
+                    <div class="archive-card category-academic">
+                        <div class="archive-content">
+                            <div class="archive-header">
+                                <div class="file-icon pdf">
+                                    <i class="fas fa-file-pdf"></i>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <span class="status-badge success">
+                                        <span class="status-indicator"></span>
+                                        在库
+                                    </span>
+                                    <input type="checkbox" class="row-checkbox">
+                                </div>
+                            </div>
+                            <h4 class="card-title">2024年春季学术研讨会会议纪要</h4>
+                            <p class="card-description">详细记录了会议讨论内容、决议事项和后续工作安排，包含专家发言摘要和会议照片。</p>
+                            <div class="archive-meta">
+                                <span>编号: XS-2024-015</span>
+                                <span>大小: 2.3MB</span>
+                                <span>创建: 2024-03-20</span>
+                                <span>借阅: 5次</span>
+                            </div>
+                            <div class="archive-actions">
+                                <button class="btn btn-primary">
+                                    <i class="fas fa-eye mr-1"></i>预览
+                                </button>
+                                <button class="btn btn-outline">
+                                    <i class="fas fa-hand-holding"></i>
+                                </button>
+                                <button class="btn btn-ghost">
+                                    <i class="fas fa-download"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="archive-card category-academic">
+                        <div class="archive-content">
+                            <div class="archive-header">
+                                <div class="file-icon doc">
+                                    <i class="fas fa-file-word"></i>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <span class="status-badge warning">
+                                        <span class="status-indicator"></span>
+                                        在借
+                                    </span>
+                                    <input type="checkbox" class="row-checkbox">
+                                </div>
+                            </div>
+                            <h4 class="card-title">学术期刊发表申请表模板</h4>
+                            <p class="card-description">标准化的期刊投稿申请表格，包含作者信息、文章摘要、关键词等必填项目。</p>
+                            <div class="archive-borrowed-info">
+                                <i class="fas fa-user mr-1"></i>
+                                借阅人: 张研究员 | 到期: 2024-12-25
+                            </div>
+                            <div class="archive-meta">
+                                <span>编号: XS-2024-008</span>
+                                <span>大小: 856KB</span>
+                                <span>创建: 2024-02-15</span>
+                                <span>借阅: 12次</span>
+                            </div>
+                            <div class="archive-actions">
+                                <button class="btn btn-primary">
+                                    <i class="fas fa-eye mr-1"></i>预览
+                                </button>
+                                <button class="btn btn-outline">
+                                    <i class="fas fa-clock"></i>
+                                </button>
+                                <button class="btn btn-ghost">
+                                    <i class="fas fa-download"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="archive-card category-academic">
+                        <div class="archive-content">
+                            <div class="archive-header">
+                                <div class="file-icon xls">
+                                    <i class="fas fa-file-excel"></i>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <span class="status-badge success">
+                                        <span class="status-indicator"></span>
+                                        在库
+                                    </span>
+                                    <input type="checkbox" class="row-checkbox">
+                                </div>
+                            </div>
+                            <h4 class="card-title">学术活动参与人员统计表</h4>
+                            <p class="card-description">汇总各类学术活动的参与情况，包括参会人数、专业分布和满意度调查结果。</p>
+                            <div class="archive-meta">
+                                <span>编号: XS-2024-022</span>
+                                <span>大小: 1.8MB</span>
+                                <span>创建: 2024-04-10</span>
+                                <span>借阅: 3次</span>
+                            </div>
+                            <div class="archive-actions">
+                                <button class="btn btn-primary">
+                                    <i class="fas fa-eye mr-1"></i>预览
+                                </button>
+                                <button class="btn btn-outline">
+                                    <i class="fas fa-hand-holding"></i>
+                                </button>
+                                <button class="btn btn-ghost">
+                                    <i class="fas fa-download"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="archive-card category-academic">
+                        <div class="archive-content">
+                            <div class="archive-header">
+                                <div class="file-icon img">
+                                    <i class="fas fa-file-image"></i>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <span class="status-badge info">
+                                        <span class="status-indicator"></span>
+                                        预约中
+                                    </span>
+                                    <input type="checkbox" class="row-checkbox">
+                                </div>
+                            </div>
+                            <h4 class="card-title">学术会议现场照片集</h4>
+                            <p class="card-description">包含会议开幕式、专题报告、小组讨论和闭幕式等重要环节的高清照片。</p>
+                            <div class="archive-borrowed-info" style="background: rgba(6, 182, 212, 0.1); border: 1px solid rgba(6, 182, 212, 0.2); color: var(--info);">
+                                <i class="fas fa-calendar-alt mr-1"></i>
+                                预约人: 李编辑 | 预约时间: 2024-12-28
+                            </div>
+                            <div class="archive-meta">
+                                <span>编号: XS-2024-031</span>
+                                <span>大小: 25.6MB</span>
+                                <span>创建: 2024-05-08</span>
+                                <span>借阅: 8次</span>
+                            </div>
+                            <div class="archive-actions">
+                                <button class="btn btn-primary">
+                                    <i class="fas fa-eye mr-1"></i>预览
+                                </button>
+                                <button class="btn btn-outline">
+                                    <i class="fas fa-bookmark"></i>
+                                </button>
+                                <button class="btn btn-ghost">
+                                    <i class="fas fa-download"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 分页 -->
+                <div class="bg-white rounded-lg shadow-sm border border-gray-200 mt-6">
+                    <div class="pagination">
+                        <div class="text-sm text-gray-600">
+                            显示 1-12 条，共 <span class="font-semibold text-gray-900">234</span> 条档案
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <button disabled class="pagination-btn" title="上一页">
+                                <i class="fas fa-chevron-left"></i>
+                            </button>
+                            <button class="pagination-btn active">1</button>
+                            <button class="pagination-btn">2</button>
+                            <button class="pagination-btn">3</button>
+                            <span class="text-gray-400 px-2">⋯</span>
+                            <button class="pagination-btn">20</button>
+                            <button class="pagination-btn" title="下一页">
+                                <i class="fas fa-chevron-right"></i>
+                            </button>
+                        </div>
+                        <div class="flex items-center gap-2">
+                            <span class="text-sm text-gray-600">每页显示</span>
+                            <select class="filter-select py-1 px-2 text-sm">
+                                <option>12</option>
+                                <option>24</option>
+                                <option>48</option>
+                                <option>96</option>
+                            </select>
+                            <span class="text-sm text-gray-600">条</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // =================== 档案交互功能 ===================
+        
+        // 预览档案功能
+        function previewArchive(title, archiveId) {
+            showModal('previewModal', {
+                title: `预览档案 - ${title}`,
+                archiveId: archiveId,
+                fileName: title
+            });
+        }
+
+        // 借阅档案功能
+        function borrowArchive(title, archiveId) {
+            showModal('borrowModal', {
+                title: '申请借阅档案',
+                message: `您正在申请借阅档案：${title}`,
+                archiveId: archiveId,
+                fileName: title
+            });
+        }
+
+        // 下载档案功能
+        function downloadArchive(fileName, archiveId) {
+            // 显示下载进度
+            showNotification(`正在准备下载 ${fileName}...`, 'info', 0);
+            
+            // 模拟下载过程
+            let progress = 0;
+            const progressInterval = setInterval(() => {
+                progress += Math.random() * 20;
+                if (progress >= 100) {
+                    clearInterval(progressInterval);
+                    closeNotification();
+                    showNotification(`${fileName} 下载完成`, 'success');
+                } else {
+                    updateDownloadProgress(Math.round(progress));
+                }
+            }, 200);
+        }
+
+        // 更新下载进度
+        function updateDownloadProgress(progress) {
+            const notification = document.querySelector('.notification');
+            if (notification) {
+                const span = notification.querySelector('span');
+                span.textContent = `下载中... ${progress}%`;
+            }
+        }
+
+        // 收藏档案功能
+        function bookmarkArchive(archiveId) {
+            showNotification('档案已收藏', 'success');
+        }
+
+        // 等待归还功能
+        function waitForReturn(archiveId) {
+            showNotification('已加入归还等待队列', 'info');
+        }
+
+        // 重新预约功能
+        function rescheduleReservation(archiveId) {
+            showModal('rescheduleModal', {
+                title: '重新预约档案',
+                archiveId: archiveId
+            });
+        }
+
+        // 现代化档案管理页面交互功能
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeSearch();
+            initializeViewToggle();
+            initializeSelectAll();
+            initializeCategoryTree();
+            initializeCardAnimations();
+            initializeFilters();
+            initializeArchiveActions();
+            // 默认展开业务类
+            document.getElementById('business-children').style.display = 'block';
+        });
+
+        // 初始化档案操作按钮
+        function initializeArchiveActions() {
+            // 为所有档案卡片的按钮添加动态点击事件
+            document.querySelectorAll('.archive-card').forEach(card => {
+                const title = card.querySelector('.card-title').textContent;
+                const archiveId = card.querySelector('.archive-meta span').textContent.split(': ')[1];
+                const status = card.querySelector('.status-badge').textContent.trim();
+                
+                const actions = card.querySelector('.archive-actions');
+                const buttons = actions.querySelectorAll('button');
+                
+                // 预览按钮
+                if (buttons[0]) {
+                    buttons[0].onclick = () => previewArchive(title, archiveId);
+                    buttons[0].setAttribute('data-tooltip', '预览档案');
+                }
+                
+                // 第二个按钮根据状态不同有不同功能
+                if (buttons[1]) {
+                    if (status.includes('在借')) {
+                        buttons[1].onclick = () => waitForReturn(archiveId);
+                        buttons[1].setAttribute('data-tooltip', '等待归还');
+                    } else if (status.includes('预约中')) {
+                        buttons[1].onclick = () => rescheduleReservation(archiveId);
+                        buttons[1].setAttribute('data-tooltip', '重新预约');
+                    } else if (status.includes('在库')) {
+                        buttons[1].onclick = () => borrowArchive(title, archiveId);
+                        buttons[1].setAttribute('data-tooltip', '申请借阅');
+                    } else {
+                        buttons[1].onclick = () => bookmarkArchive(archiveId);
+                        buttons[1].setAttribute('data-tooltip', '收藏档案');
+                    }
+                }
+                
+                // 下载按钮
+                if (buttons[2]) {
+                    const fileName = `${title}.${getFileExtension(card)}`;
+                    buttons[2].onclick = () => downloadArchive(fileName, archiveId);
+                    buttons[2].setAttribute('data-tooltip', '下载档案');
+                }
+            });
+        }
+
+        // 获取文件扩展名
+        function getFileExtension(card) {
+            const iconClass = card.querySelector('.file-icon').className;
+            if (iconClass.includes('pdf')) return 'pdf';
+            if (iconClass.includes('doc')) return 'docx';
+            if (iconClass.includes('xls')) return 'xlsx';
+            if (iconClass.includes('img')) return 'jpg';
+            return 'pdf';
+        }
+
+        // 搜索功能
+        function initializeSearch() {
+            const searchInput = document.getElementById('archiveSearch');
+            let searchTimeout;
+
+            searchInput.addEventListener('input', function() {
+                clearTimeout(searchTimeout);
+                searchTimeout = setTimeout(() => {
+                    const query = this.value.toLowerCase();
+                    filterArchives(query);
+                }, 300);
+            });
+        }
+
+        function filterArchives(query) {
+            const cards = document.querySelectorAll('.archive-card');
+            let visibleCount = 0;
+            
+            cards.forEach((card, index) => {
+                const title = card.querySelector('.card-title').textContent.toLowerCase();
+                const description = card.querySelector('.card-description').textContent.toLowerCase();
+                const isVisible = !query || title.includes(query) || description.includes(query);
+                
+                if (isVisible) {
+                    card.style.display = 'block';
+                    card.style.animation = `fadeInUp 0.3s ease ${index * 50}ms forwards`;
+                    visibleCount++;
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+            
+            // 更新结果计数
+            updateResultCount(visibleCount);
+        }
+
+        function updateResultCount(count) {
+            const badge = document.querySelector('.status-badge.primary');
+            if (badge) {
+                badge.innerHTML = `<span class="status-indicator"></span>${count} 条档案`;
+            }
+        }
+
+        // 视图切换功能
+        function initializeViewToggle() {
+            const viewButtons = document.querySelectorAll('.btn-view');
+            
+            viewButtons.forEach(button => {
+                button.addEventListener('click', function() {
+                    const viewMode = this.id.replace('-view', '');
+                    toggleView(viewMode);
+                });
+            });
+        }
+
+        function toggleView(viewMode) {
+            const grid = document.getElementById('archive-grid');
+            const buttons = document.querySelectorAll('.btn-view');
+            
+            // 重置按钮状态
+            buttons.forEach(btn => btn.classList.remove('active'));
+            document.getElementById(`${viewMode}-view`).classList.add('active');
+            
+            // 更新网格类
+            grid.className = `archive-grid ${viewMode}-view`;
+            
+            // 添加平滑过渡
+            grid.style.opacity = '0.7';
+            setTimeout(() => {
+                grid.style.opacity = '1';
+                grid.style.transition = 'opacity 0.3s ease';
+            }, 100);
+        }
+
+        // 全选功能
+        function initializeSelectAll() {
+            const selectAllCheckbox = document.getElementById('selectAll');
+            
+            selectAllCheckbox.addEventListener('change', function() {
+                const archiveCheckboxes = document.querySelectorAll('.archive-card .row-checkbox');
+                archiveCheckboxes.forEach(checkbox => {
+                    checkbox.checked = this.checked;
+                    updateCardSelection(checkbox);
+                });
+                updateBulkActionButtons();
+            });
+
+            // 监听单个选择框
+            document.addEventListener('change', function(e) {
+                if (e.target.classList.contains('row-checkbox') && e.target.id !== 'selectAll') {
+                    updateCardSelection(e.target);
+                    updateSelectAllState();
+                    updateBulkActionButtons();
+                }
+            });
+        }
+
+        function updateCardSelection(checkbox) {
+            const card = checkbox.closest('.archive-card');
+            const archiveId = card.querySelector('.archive-meta span').textContent;
+            
+            if (checkbox.checked) {
+                card.style.transform = 'scale(0.98)';
+                card.style.boxShadow = '0 0 0 2px rgba(59, 130, 246, 0.3)';
+                globalState.selectedArchives.add(archiveId);
+            } else {
+                card.style.transform = 'scale(1)';
+                card.style.boxShadow = '';
+                globalState.selectedArchives.delete(archiveId);
+            }
+            
+            // 更新批量操作工具栏
+            updateBulkToolbar();
+        }
+
+        function updateSelectAllState() {
+            const selectAllCheckbox = document.getElementById('selectAll');
+            const archiveCheckboxes = document.querySelectorAll('.archive-card .row-checkbox');
+            const checkedBoxes = document.querySelectorAll('.archive-card .row-checkbox:checked');
+            
+            selectAllCheckbox.indeterminate = checkedBoxes.length > 0 && checkedBoxes.length < archiveCheckboxes.length;
+            selectAllCheckbox.checked = checkedBoxes.length === archiveCheckboxes.length && archiveCheckboxes.length > 0;
+        }
+
+        function updateBulkActionButtons() {
+            const checkedBoxes = document.querySelectorAll('.archive-card .row-checkbox:checked');
+            const downloadBtn = document.querySelector('.btn:has(.fa-download)');
+            const borrowBtn = document.querySelector('.btn:has(.fa-hand-holding)');
+            
+            [downloadBtn, borrowBtn].forEach(btn => {
+                if (btn) {
+                    btn.disabled = checkedBoxes.length === 0;
+                    btn.style.opacity = checkedBoxes.length === 0 ? '0.5' : '1';
+                }
+            });
+        }
+
+        // 分类树功能
+        function initializeCategoryTree() {
+            // 为分类节点添加点击事件
+            document.querySelectorAll('.tree-node').forEach(node => {
+                if (node.onclick) {
+                    node.addEventListener('click', function(e) {
+                        e.preventDefault();
+                        const onclickAttr = this.getAttribute('onclick');
+                        if (onclickAttr.includes('toggleCategory')) {
+                            const categoryId = onclickAttr.match(/'([^']+)'/)[1];
+                            toggleCategory(categoryId);
+                        } else if (onclickAttr.includes('selectCategory')) {
+                            const category = onclickAttr.match(/'([^']+)'/)[1];
+                            selectCategory(category);
+                        }
+                    });
+                }
+            });
+        }
+
+        function toggleCategory(categoryId) {
+            const children = document.getElementById(categoryId + '-children');
+            const arrow = document.getElementById(categoryId + '-arrow');
+            
+            if (!children || !arrow) return;
+            
+            const isExpanded = children.style.display !== 'none' && children.style.display !== '';
+            
+            children.style.display = isExpanded ? 'none' : 'block';
+            arrow.className = isExpanded ? 
+                'fas fa-chevron-right text-sm text-gray-400' : 
+                'fas fa-chevron-down text-sm text-gray-400';
+            
+            // 添加展开动画
+            if (!isExpanded) {
+                children.style.animation = 'slideInFromLeft 0.3s ease';
+            }
+        }
+
+        function selectCategory(category) {
+            // 移除所有active状态
+            document.querySelectorAll('.tree-node').forEach(node => {
+                node.classList.remove('active');
+            });
+            
+            // 添加当前选中状态
+            event.currentTarget.classList.add('active');
+            
+            // 模拟加载不同分类的档案
+            simulateCategoryFilter(category);
+        }
+
+        function simulateCategoryFilter(category) {
+            const cards = document.querySelectorAll('.archive-card');
+            cards.forEach((card, index) => {
+                card.style.opacity = '0';
+                card.style.transform = 'translateY(10px)';
+                
+                setTimeout(() => {
+                    card.style.transition = 'all 0.3s ease';
+                    card.style.opacity = '1';
+                    card.style.transform = 'translateY(0)';
+                }, index * 80);
+            });
+        }
+
+        // 过滤器功能
+        function initializeFilters() {
+            const filterSelects = document.querySelectorAll('.filter-select');
+            filterSelects.forEach(select => {
+                select.addEventListener('change', function() {
+                    applyFilters();
+                });
+            });
+        }
+
+        function applyFilters() {
+            // 这里可以添加实际的过滤逻辑
+            const cards = document.querySelectorAll('.archive-card');
+            cards.forEach((card, index) => {
+                setTimeout(() => {
+                    card.style.animation = 'fadeInUp 0.3s ease forwards';
+                }, index * 50);
+            });
+        }
+
+        // 卡片动画初始化
+        function initializeCardAnimations() {
+            const cards = document.querySelectorAll('.archive-card');
+            
+            // 创建intersection observer用于滚动动画
+            const observer = new IntersectionObserver((entries) => {
+                entries.forEach(entry => {
+                    if (entry.isIntersecting) {
+                        entry.target.style.animation = 'fadeInUp 0.6s ease forwards';
+                    }
+                });
+            }, { threshold: 0.1 });
+
+            cards.forEach((card, index) => {
+                card.style.opacity = '0';
+                card.style.transform = 'translateY(20px)';
+                
+                // 延迟显示每个卡片
+                setTimeout(() => {
+                    card.style.transition = 'all 0.6s ease';
+                    card.style.opacity = '1';
+                    card.style.transform = 'translateY(0)';
+                }, index * 120);
+
+                observer.observe(card);
+            });
+        }
+
+        // 键盘快捷键
+        document.addEventListener('keydown', function(e) {
+            if (e.ctrlKey || e.metaKey) {
+                switch(e.key) {
+                    case 'a':
+                        e.preventDefault();
+                        document.getElementById('selectAll').click();
+                        break;
+                    case 'f':
+                        e.preventDefault();
+                        document.getElementById('archiveSearch').focus();
+                        break;
+                }
+            }
+        });
+
+        // 实用工具函数
+        function debounce(func, wait) {
+            let timeout;
+            return function executedFunction(...args) {
+                const later = () => {
+                    clearTimeout(timeout);
+                    func(...args);
+                };
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+            };
+        }
+
+        // =================== 增强功能交互 ===================
+
+        // 全局状态管理
+        let globalState = {
+            selectedArchives: new Set(),
+            currentPage: 1,
+            itemsPerPage: 12,
+            totalItems: 234,
+            currentView: 'card',
+            currentCategory: 'all',
+            searchQuery: '',
+            sortBy: 'date',
+            sortOrder: 'desc',
+            filters: {
+                status: '',
+                type: '',
+                dateRange: ''
+            }
+        };
+
+        // 通知系统
+        function showNotification(message, type = 'info', duration = 3000) {
+            const notification = document.createElement('div');
+            notification.className = `notification notification-${type}`;
+            notification.innerHTML = `
+                <div class="notification-content">
+                    <i class="fas ${getNotificationIcon(type)}"></i>
+                    <span>${message}</span>
+                    <button class="notification-close" onclick="closeNotification(this)">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            `;
+            
+            // 添加到页面
+            let container = document.querySelector('.notification-container');
+            if (!container) {
+                container = document.createElement('div');
+                container.className = 'notification-container';
+                document.body.appendChild(container);
+            }
+            
+            container.appendChild(notification);
+            
+            // 动画显示
+            setTimeout(() => notification.classList.add('show'), 100);
+            
+            // 自动隐藏
+            if (duration > 0) {
+                setTimeout(() => closeNotification(notification), duration);
+            }
+        }
+
+        function getNotificationIcon(type) {
+            const icons = {
+                'success': 'fa-check-circle',
+                'error': 'fa-exclamation-circle',
+                'warning': 'fa-exclamation-triangle',
+                'info': 'fa-info-circle'
+            };
+            return icons[type] || icons.info;
+        }
+
+        function closeNotification(element) {
+            const notification = element.closest ? element.closest('.notification') : element;
+            notification.classList.remove('show');
+            setTimeout(() => notification.remove(), 300);
+        }
+
+        // 增强搜索功能
+        function initializeAdvancedSearch() {
+            const searchInput = document.getElementById('archiveSearch');
+            
+            // 添加搜索建议
+            const suggestionsDiv = document.createElement('div');
+            suggestionsDiv.className = 'search-suggestions';
+            searchInput.parentNode.appendChild(suggestionsDiv);
+            
+            // 搜索历史
+            let searchHistory = JSON.parse(localStorage.getItem('archiveSearchHistory') || '[]');
+            
+            searchInput.addEventListener('focus', function() {
+                if (this.value === '' && searchHistory.length > 0) {
+                    showSearchSuggestions(searchHistory.slice(0, 5), '最近搜索');
+                }
+            });
+            
+            searchInput.addEventListener('input', function() {
+                const query = this.value.toLowerCase();
+                globalState.searchQuery = query;
+                
+                if (query.length > 0) {
+                    // 实时搜索建议
+                    const suggestions = generateSearchSuggestions(query);
+                    showSearchSuggestions(suggestions);
+                } else {
+                    hideSearchSuggestions();
+                }
+                
+                debounce(performAdvancedSearch, 300)();
+            });
+            
+            searchInput.addEventListener('keydown', function(e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    const query = this.value.trim();
+                    if (query && !searchHistory.includes(query)) {
+                        searchHistory.unshift(query);
+                        searchHistory = searchHistory.slice(0, 10);
+                        localStorage.setItem('archiveSearchHistory', JSON.stringify(searchHistory));
+                    }
+                    performAdvancedSearch();
+                    hideSearchSuggestions();
+                }
+            });
+        }
+
+        function generateSearchSuggestions(query) {
+            const suggestions = [
+                '人事档案', '财务报表', '会议纪要', '合同协议', '学术论文',
+                '工作报告', '制度文件', '培训资料', '项目档案', '审计报告'
+            ];
+            
+            return suggestions.filter(s => s.toLowerCase().includes(query)).slice(0, 5);
+        }
+
+        function showSearchSuggestions(items, title = '搜索建议') {
+            const suggestionsDiv = document.querySelector('.search-suggestions');
+            if (items.length === 0) {
+                hideSearchSuggestions();
+                return;
+            }
+            
+            suggestionsDiv.innerHTML = `
+                <div class="suggestions-title">${title}</div>
+                ${items.map(item => `
+                    <div class="suggestion-item" onclick="selectSearchSuggestion('${item}')">
+                        <i class="fas fa-search suggestion-icon"></i>
+                        <span>${item}</span>
+                    </div>
+                `).join('')}
+            `;
+            suggestionsDiv.style.display = 'block';
+        }
+
+        function hideSearchSuggestions() {
+            const suggestionsDiv = document.querySelector('.search-suggestions');
+            if (suggestionsDiv) {
+                suggestionsDiv.style.display = 'none';
+            }
+        }
+
+        function selectSearchSuggestion(suggestion) {
+            document.getElementById('archiveSearch').value = suggestion;
+            globalState.searchQuery = suggestion;
+            performAdvancedSearch();
+            hideSearchSuggestions();
+        }
+
+        function performAdvancedSearch() {
+            const cards = document.querySelectorAll('.archive-card');
+            const query = globalState.searchQuery.toLowerCase();
+            let visibleCount = 0;
+            
+            cards.forEach((card, index) => {
+                const title = card.querySelector('.card-title').textContent.toLowerCase();
+                const description = card.querySelector('.card-description').textContent.toLowerCase();
+                const archiveNumber = card.querySelector('.archive-meta span').textContent.toLowerCase();
+                
+                const isVisible = !query || 
+                    title.includes(query) || 
+                    description.includes(query) || 
+                    archiveNumber.includes(query);
+                
+                if (isVisible) {
+                    card.style.display = 'block';
+                    card.style.animation = `fadeInUp 0.4s ease ${index * 60}ms forwards`;
+                    visibleCount++;
+                    
+                    // 高亮搜索关键词
+                    if (query) {
+                        highlightSearchTerm(card, query);
+                    } else {
+                        removeHighlight(card);
+                    }
+                } else {
+                    card.style.display = 'none';
+                }
+            });
+            
+            updateResultCount(visibleCount);
+            updatePagination(visibleCount);
+        }
+
+        function highlightSearchTerm(card, term) {
+            const title = card.querySelector('.card-title');
+            const description = card.querySelector('.card-description');
+            
+            [title, description].forEach(element => {
+                const originalText = element.textContent;
+                const regex = new RegExp(`(${term})`, 'gi');
+                element.innerHTML = originalText.replace(regex, '<mark class="search-highlight">$1</mark>');
+            });
+        }
+
+        function removeHighlight(card) {
+            const highlightedElements = card.querySelectorAll('.search-highlight');
+            highlightedElements.forEach(element => {
+                element.outerHTML = element.textContent;
+            });
+        }
+
+        // 排序功能
+        function initializeSorting() {
+            const sortSelect = document.createElement('select');
+            sortSelect.className = 'filter-select sort-select';
+            sortSelect.innerHTML = `
+                <option value="date-desc">最新创建</option>
+                <option value="date-asc">最早创建</option>
+                <option value="name-asc">名称 A-Z</option>
+                <option value="name-desc">名称 Z-A</option>
+                <option value="size-desc">文件大小↓</option>
+                <option value="size-asc">文件大小↑</option>
+                <option value="borrowed-desc">借阅次数↓</option>
+            `;
+            
+            // 添加到工具栏
+            const toolbar = document.querySelector('.archive-toolbar .flex.items-center.gap-4');
+            const sortContainer = document.createElement('div');
+            sortContainer.className = 'flex items-center gap-2';
+            sortContainer.innerHTML = '<span class="text-sm text-gray-600">排序:</span>';
+            sortContainer.appendChild(sortSelect);
+            toolbar.appendChild(sortContainer);
+            
+            sortSelect.addEventListener('change', function() {
+                const [field, order] = this.value.split('-');
+                globalState.sortBy = field;
+                globalState.sortOrder = order;
+                performSort();
+            });
+        }
+
+        function performSort() {
+            const grid = document.getElementById('archive-grid');
+            const cards = Array.from(grid.querySelectorAll('.archive-card'));
+            
+            cards.sort((a, b) => {
+                let aValue, bValue;
+                
+                switch (globalState.sortBy) {
+                    case 'name':
+                        aValue = a.querySelector('.card-title').textContent;
+                        bValue = b.querySelector('.card-title').textContent;
+                        break;
+                    case 'date':
+                        aValue = new Date(a.querySelector('.archive-meta span:nth-child(3)').textContent.split(': ')[1]);
+                        bValue = new Date(b.querySelector('.archive-meta span:nth-child(3)').textContent.split(': ')[1]);
+                        break;
+                    case 'size':
+                        aValue = parseFloat(a.querySelector('.archive-meta span:nth-child(2)').textContent.match(/[\d.]+/)[0]);
+                        bValue = parseFloat(b.querySelector('.archive-meta span:nth-child(2)').textContent.match(/[\d.]+/)[0]);
+                        break;
+                    case 'borrowed':
+                        aValue = parseInt(a.querySelector('.archive-meta span:nth-child(4)').textContent.match(/\d+/)[0]);
+                        bValue = parseInt(b.querySelector('.archive-meta span:nth-child(4)').textContent.match(/\d+/)[0]);
+                        break;
+                    default:
+                        return 0;
+                }
+                
+                let comparison = 0;
+                if (aValue > bValue) comparison = 1;
+                if (aValue < bValue) comparison = -1;
+                
+                return globalState.sortOrder === 'desc' ? -comparison : comparison;
+            });
+            
+            // 重新添加排序后的卡片
+            cards.forEach((card, index) => {
+                grid.appendChild(card);
+                card.style.animation = `fadeInUp 0.3s ease ${index * 40}ms forwards`;
+            });
+            
+            showNotification(`已按${getSortLabel()}排序`, 'success');
+        }
+
+        function getSortLabel() {
+            const labels = {
+                'date-desc': '最新创建',
+                'date-asc': '最早创建', 
+                'name-asc': '名称升序',
+                'name-desc': '名称降序',
+                'size-desc': '文件大小降序',
+                'size-asc': '文件大小升序',
+                'borrowed-desc': '借阅次数降序'
+            };
+            return labels[`${globalState.sortBy}-${globalState.sortOrder}`] || '默认';
+        }
+
+        // 批量操作增强
+        function initializeBulkOperations() {
+            // 创建批量操作浮动工具栏
+            const bulkToolbar = document.createElement('div');
+            bulkToolbar.className = 'bulk-toolbar';
+            bulkToolbar.innerHTML = `
+                <div class="bulk-toolbar-content">
+                    <div class="bulk-info">
+                        <span>已选择 <span class="selected-count">0</span> 项</span>
+                    </div>
+                    <div class="bulk-actions">
+                        <button class="btn btn-primary" onclick="bulkDownload()">
+                            <i class="fas fa-download"></i> 批量下载
+                        </button>
+                        <button class="btn btn-outline" onclick="bulkBorrow()">
+                            <i class="fas fa-hand-holding"></i> 批量借阅
+                        </button>
+                        <button class="btn btn-outline" onclick="bulkMove()">
+                            <i class="fas fa-folder-open"></i> 移动到
+                        </button>
+                        <button class="btn btn-ghost" onclick="bulkDelete()">
+                            <i class="fas fa-trash"></i> 删除
+                        </button>
+                    </div>
+                    <button class="btn btn-ghost" onclick="clearAllSelections()">
+                        <i class="fas fa-times"></i> 取消选择
+                    </button>
+                </div>
+            `;
+            document.body.appendChild(bulkToolbar);
+        }
+
+        function updateBulkToolbar() {
+            const selectedCount = globalState.selectedArchives.size;
+            const bulkToolbar = document.querySelector('.bulk-toolbar');
+            const countSpan = bulkToolbar.querySelector('.selected-count');
+            
+            countSpan.textContent = selectedCount;
+            
+            if (selectedCount > 0) {
+                bulkToolbar.classList.add('show');
+            } else {
+                bulkToolbar.classList.remove('show');
+            }
+        }
+
+        function bulkDownload() {
+            const selectedCount = globalState.selectedArchives.size;
+            showNotification(`正在准备下载 ${selectedCount} 个文件...`, 'info');
+            
+            // 模拟下载过程
+            setTimeout(() => {
+                showNotification(`${selectedCount} 个文件下载完成`, 'success');
+                clearAllSelections();
+            }, 2000);
+        }
+
+        function bulkBorrow() {
+            const selectedCount = globalState.selectedArchives.size;
+            showModal('bulkBorrowModal', {
+                title: '批量借阅申请',
+                message: `您选择了 ${selectedCount} 个档案，请填写借阅信息：`,
+                count: selectedCount
+            });
+        }
+
+        function bulkMove() {
+            showModal('bulkMoveModal', {
+                title: '移动档案',
+                message: `将 ${globalState.selectedArchives.size} 个档案移动到：`
+            });
+        }
+
+        function bulkDelete() {
+            const selectedCount = globalState.selectedArchives.size;
+            showConfirmDialog(
+                '确认删除',
+                `您确定要删除选中的 ${selectedCount} 个档案吗？此操作不可撤销。`,
+                'danger',
+                () => {
+                    // 模拟删除
+                    showNotification(`已删除 ${selectedCount} 个档案`, 'success');
+                    clearAllSelections();
+                }
+            );
+        }
+
+        function clearAllSelections() {
+            globalState.selectedArchives.clear();
+            document.querySelectorAll('.row-checkbox').forEach(checkbox => {
+                checkbox.checked = false;
+                updateCardSelection(checkbox);
+            });
+            updateSelectAllState();
+            updateBulkToolbar();
+        }
+
+        // 模态框系统
+        function showModal(modalId, options = {}) {
+            let modal = document.getElementById(modalId);
+            
+            if (!modal) {
+                modal = createModal(modalId, options);
+                document.body.appendChild(modal);
+            }
+            
+            // 更新模态框内容
+            if (options.title) {
+                modal.querySelector('.modal-title').textContent = options.title;
+            }
+            if (options.message) {
+                modal.querySelector('.modal-message').textContent = options.message;
+            }
+            
+            modal.classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function createModal(modalId, options) {
+            const modal = document.createElement('div');
+            modal.id = modalId;
+            modal.className = 'modal';
+            
+            let content = '';
+            switch (modalId) {
+                case 'previewModal':
+                    content = `
+                        <div class="modal-content large-modal">
+                            <div class="modal-header">
+                                <h3 class="modal-title">${options.title}</h3>
+                                <button class="modal-close" onclick="closeModal('${modalId}')">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="preview-container">
+                                    <div class="preview-toolbar">
+                                        <button class="btn btn-outline btn-sm" onclick="zoomOut()">
+                                            <i class="fas fa-search-minus"></i>
+                                        </button>
+                                        <span class="zoom-level">100%</span>
+                                        <button class="btn btn-outline btn-sm" onclick="zoomIn()">
+                                            <i class="fas fa-search-plus"></i>
+                                        </button>
+                                        <button class="btn btn-outline btn-sm" onclick="downloadFromPreview('${options.fileName}')">
+                                            <i class="fas fa-download"></i> 下载
+                                        </button>
+                                    </div>
+                                    <div class="preview-content">
+                                        <div class="preview-placeholder">
+                                            <i class="fas fa-file-pdf preview-icon"></i>
+                                            <p>档案预览功能</p>
+                                            <p class="text-sm text-gray-500">档案ID: ${options.archiveId}</p>
+                                            <p class="text-sm text-gray-500">正在加载预览内容...</p>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                    break;
+                case 'borrowModal':
+                    content = `
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h3 class="modal-title">${options.title}</h3>
+                                <button class="modal-close" onclick="closeModal('${modalId}')">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                            <div class="modal-body">
+                                <p class="modal-message">${options.message}</p>
+                                <form class="space-y-4" id="borrowForm">
+                                    <div class="form-group">
+                                        <label class="form-label">借阅人 <span class="text-red-500">*</span></label>
+                                        <input type="text" class="form-input" name="borrower" placeholder="请输入借阅人姓名" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">部门</label>
+                                        <select class="form-input" name="department">
+                                            <option value="">请选择部门</option>
+                                            <option value="学术部">学术部</option>
+                                            <option value="行政部">行政部</option>
+                                            <option value="财务部">财务部</option>
+                                            <option value="人事部">人事部</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">借阅用途 <span class="text-red-500">*</span></label>
+                                        <textarea class="form-input" name="purpose" rows="3" placeholder="请详细说明借阅用途" required></textarea>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">预计归还日期 <span class="text-red-500">*</span></label>
+                                        <input type="date" class="form-input" name="returnDate" required>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">联系电话</label>
+                                        <input type="tel" class="form-input" name="phone" placeholder="请输入联系电话">
+                                    </div>
+                                </form>
+                            </div>
+                            <div class="modal-footer">
+                                <button class="btn btn-outline" onclick="closeModal('${modalId}')">取消</button>
+                                <button class="btn btn-primary" onclick="submitBorrowRequest('${options.archiveId}')">提交申请</button>
+                            </div>
+                        </div>
+                    `;
+                    break;
+                case 'rescheduleModal':
+                    content = `
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h3 class="modal-title">${options.title}</h3>
+                                <button class="modal-close" onclick="closeModal('${modalId}')">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                            <div class="modal-body">
+                                <div class="reschedule-info">
+                                    <p class="mb-4">当前预约档案正在被其他用户使用，您可以重新选择预约时间。</p>
+                                    <div class="form-group">
+                                        <label class="form-label">新的预约日期</label>
+                                        <input type="date" class="form-input" name="newDate">
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">预约时间段</label>
+                                        <select class="form-input" name="timeSlot">
+                                            <option value="morning">上午 (9:00-12:00)</option>
+                                            <option value="afternoon">下午 (14:00-17:00)</option>
+                                            <option value="evening">晚上 (19:00-21:00)</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">备注</label>
+                                        <textarea class="form-input" rows="2" placeholder="请输入备注信息"></textarea>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button class="btn btn-outline" onclick="closeModal('${modalId}')">取消</button>
+                                <button class="btn btn-primary" onclick="submitReschedule('${options.archiveId}')">确认重新预约</button>
+                            </div>
+                        </div>
+                    `;
+                    break;
+                case 'bulkBorrowModal':
+                    content = `
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h3 class="modal-title">${options.title}</h3>
+                                <button class="modal-close" onclick="closeModal('${modalId}')">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                            <div class="modal-body">
+                                <p class="modal-message">${options.message}</p>
+                                <form class="space-y-4">
+                                    <div class="form-group">
+                                        <label class="form-label">借阅人</label>
+                                        <input type="text" class="form-input" placeholder="请输入借阅人姓名">
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">借阅用途</label>
+                                        <textarea class="form-input" rows="3" placeholder="请说明借阅用途"></textarea>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">预计归还日期</label>
+                                        <input type="date" class="form-input">
+                                    </div>
+                                </form>
+                            </div>
+                            <div class="modal-footer">
+                                <button class="btn btn-outline" onclick="closeModal('${modalId}')">取消</button>
+                                <button class="btn btn-primary" onclick="submitBulkBorrow()">提交申请</button>
+                            </div>
+                        </div>
+                    `;
+                    break;
+                case 'bulkMoveModal':
+                    content = `
+                        <div class="modal-content">
+                            <div class="modal-header">
+                                <h3 class="modal-title">${options.title}</h3>
+                                <button class="modal-close" onclick="closeModal('${modalId}')">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                            <div class="modal-body">
+                                <p class="modal-message">${options.message}</p>
+                                <div class="category-tree-modal">
+                                    <div class="tree-node" onclick="selectMoveTarget('业务类')">
+                                        <i class="fas fa-folder"></i> 业务类
+                                    </div>
+                                    <div class="tree-node" onclick="selectMoveTarget('财务类')">
+                                        <i class="fas fa-folder"></i> 财务类
+                                    </div>
+                                    <div class="tree-node" onclick="selectMoveTarget('人事类')">
+                                        <i class="fas fa-folder"></i> 人事类
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="modal-footer">
+                                <button class="btn btn-outline" onclick="closeModal('${modalId}')">取消</button>
+                                <button class="btn btn-primary" onclick="submitBulkMove()">确认移动</button>
+                            </div>
+                        </div>
+                    `;
+                    break;
+                case 'helpModal':
+                    content = createHelpModal();
+                    break;
+            }
+            
+            modal.innerHTML = content;
+            return modal;
+        }
+
+        function closeModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (modal) {
+                modal.classList.remove('show');
+                document.body.style.overflow = 'auto';
+            }
+        }
+
+        function submitBulkBorrow() {
+            const selectedCount = globalState.selectedArchives.size;
+            showNotification(`${selectedCount} 个档案借阅申请已提交`, 'success');
+            closeModal('bulkBorrowModal');
+            clearAllSelections();
+        }
+
+        function submitBulkMove() {
+            const selectedCount = globalState.selectedArchives.size;
+            showNotification(`${selectedCount} 个档案移动完成`, 'success');
+            closeModal('bulkMoveModal');
+            clearAllSelections();
+        }
+
+        // 提交单个借阅申请
+        function submitBorrowRequest(archiveId) {
+            const form = document.getElementById('borrowForm');
+            const formData = new FormData(form);
+            
+            // 简单验证
+            if (!formData.get('borrower') || !formData.get('purpose') || !formData.get('returnDate')) {
+                showNotification('请填写必填字段', 'error');
+                return;
+            }
+            
+            // 模拟提交
+            showNotification('借阅申请已提交，等待审核', 'success');
+            closeModal('borrowModal');
+        }
+
+        // 提交重新预约
+        function submitReschedule(archiveId) {
+            showNotification('重新预约成功', 'success');
+            closeModal('rescheduleModal');
+        }
+
+        // 预览功能相关
+        let currentZoom = 100;
+
+        function zoomIn() {
+            currentZoom = Math.min(currentZoom + 25, 200);
+            updateZoomLevel();
+        }
+
+        function zoomOut() {
+            currentZoom = Math.max(currentZoom - 25, 50);
+            updateZoomLevel();
+        }
+
+        function updateZoomLevel() {
+            const zoomSpan = document.querySelector('.zoom-level');
+            if (zoomSpan) {
+                zoomSpan.textContent = `${currentZoom}%`;
+            }
+            
+            const previewContent = document.querySelector('.preview-content');
+            if (previewContent) {
+                previewContent.style.transform = `scale(${currentZoom / 100})`;
+            }
+        }
+
+        function downloadFromPreview(fileName) {
+            downloadArchive(fileName, 'preview');
+        }
+
+        // 确认对话框
+        function showConfirmDialog(title, message, type, onConfirm) {
+            const dialog = document.createElement('div');
+            dialog.className = 'modal confirm-dialog';
+            dialog.innerHTML = `
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h3 class="modal-title">${title}</h3>
+                    </div>
+                    <div class="modal-body">
+                        <div class="confirm-icon ${type}">
+                            <i class="fas ${type === 'danger' ? 'fa-exclamation-triangle' : 'fa-question-circle'}"></i>
+                        </div>
+                        <p class="modal-message">${message}</p>
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn btn-outline" onclick="closeConfirmDialog()">取消</button>
+                        <button class="btn btn-${type}" onclick="confirmAction()">确认</button>
+                    </div>
+                </div>
+            `;
+            
+            document.body.appendChild(dialog);
+            dialog.classList.add('show');
+            
+            window.confirmAction = function() {
+                onConfirm();
+                closeConfirmDialog();
+            };
+            
+            window.closeConfirmDialog = function() {
+                dialog.classList.remove('show');
+                setTimeout(() => dialog.remove(), 300);
+            };
+        }
+
+        // 工具提示
+        function initializeTooltips() {
+            document.querySelectorAll('[data-tooltip]').forEach(element => {
+                element.addEventListener('mouseenter', showTooltip);
+                element.addEventListener('mouseleave', hideTooltip);
+            });
+        }
+
+        function showTooltip(event) {
+            const text = event.target.getAttribute('data-tooltip');
+            const tooltip = document.createElement('div');
+            tooltip.className = 'tooltip';
+            tooltip.textContent = text;
+            
+            document.body.appendChild(tooltip);
+            
+            const rect = event.target.getBoundingClientRect();
+            tooltip.style.left = rect.left + rect.width / 2 + 'px';
+            tooltip.style.top = rect.top - tooltip.offsetHeight - 8 + 'px';
+            
+            setTimeout(() => tooltip.classList.add('show'), 10);
+        }
+
+        function hideTooltip() {
+            const tooltip = document.querySelector('.tooltip');
+            if (tooltip) {
+                tooltip.classList.remove('show');
+                setTimeout(() => tooltip.remove(), 200);
+            }
+        }
+
+        // 增强分页
+        function updatePagination(totalVisible) {
+            const totalPages = Math.ceil(totalVisible / globalState.itemsPerPage);
+            const pagination = document.querySelector('.pagination');
+            
+            if (pagination) {
+                const pageInfo = pagination.querySelector('.text-sm');
+                const startItem = (globalState.currentPage - 1) * globalState.itemsPerPage + 1;
+                const endItem = Math.min(globalState.currentPage * globalState.itemsPerPage, totalVisible);
+                
+                pageInfo.innerHTML = `显示 ${startItem}-${endItem} 条，共 <span class="font-semibold text-gray-900">${totalVisible}</span> 条档案`;
+                
+                // 更新分页按钮
+                updatePaginationButtons(totalPages);
+            }
+        }
+
+        // 初始化分页交互
+        function initializePagination() {
+            const pageSelect = document.querySelector('.filter-select');
+            if (pageSelect) {
+                pageSelect.addEventListener('change', function() {
+                    globalState.itemsPerPage = parseInt(this.value);
+                    globalState.currentPage = 1;
+                    applyPagination();
+                });
+            }
+
+            // 为分页按钮添加点击事件
+            document.addEventListener('click', function(e) {
+                if (e.target.classList.contains('pagination-btn') && !e.target.disabled) {
+                    if (e.target.querySelector('.fa-chevron-left')) {
+                        changePage(globalState.currentPage - 1);
+                    } else if (e.target.querySelector('.fa-chevron-right')) {
+                        changePage(globalState.currentPage + 1);
+                    } else if (!isNaN(parseInt(e.target.textContent))) {
+                        changePage(parseInt(e.target.textContent));
+                    }
+                }
+            });
+        }
+
+        function updatePaginationButtons(totalPages) {
+            const paginationContainer = document.querySelector('.pagination .flex.items-center.gap-2');
+            if (!paginationContainer) return;
+
+            // 清除现有按钮（除了上一页按钮）
+            const buttons = paginationContainer.querySelectorAll('.pagination-btn');
+            buttons.forEach((btn, index) => {
+                if (index > 0) btn.remove(); // 保留第一个（上一页）按钮
+            });
+
+            const currentPage = globalState.currentPage;
+            
+            // 生成页码按钮
+            let startPage = Math.max(1, currentPage - 2);
+            let endPage = Math.min(totalPages, currentPage + 2);
+
+            // 如果页数不足5页，显示所有页
+            if (totalPages <= 5) {
+                startPage = 1;
+                endPage = totalPages;
+            }
+
+            for (let i = startPage; i <= endPage; i++) {
+                const pageBtn = document.createElement('button');
+                pageBtn.className = `pagination-btn ${i === currentPage ? 'active' : ''}`;
+                pageBtn.textContent = i;
+                paginationContainer.appendChild(pageBtn);
+            }
+
+            // 添加省略号和最后一页
+            if (endPage < totalPages) {
+                if (endPage < totalPages - 1) {
+                    const ellipsis = document.createElement('span');
+                    ellipsis.className = 'text-gray-400 px-2';
+                    ellipsis.textContent = '⋯';
+                    paginationContainer.appendChild(ellipsis);
+                }
+
+                const lastPageBtn = document.createElement('button');
+                lastPageBtn.className = 'pagination-btn';
+                lastPageBtn.textContent = totalPages;
+                paginationContainer.appendChild(lastPageBtn);
+            }
+
+            // 添加下一页按钮
+            const nextBtn = document.createElement('button');
+            nextBtn.className = 'pagination-btn';
+            nextBtn.disabled = currentPage >= totalPages;
+            nextBtn.title = '下一页';
+            nextBtn.innerHTML = '<i class="fas fa-chevron-right"></i>';
+            paginationContainer.appendChild(nextBtn);
+
+            // 更新上一页按钮状态
+            const prevBtn = paginationContainer.querySelector('.pagination-btn');
+            prevBtn.disabled = currentPage <= 1;
+        }
+
+        function changePage(newPage) {
+            const totalVisible = document.querySelectorAll('.archive-card[style*="block"], .archive-card:not([style*="none"])').length;
+            const totalPages = Math.ceil(totalVisible / globalState.itemsPerPage);
+            
+            if (newPage < 1 || newPage > totalPages) return;
+            
+            globalState.currentPage = newPage;
+            applyPagination();
+            updatePagination(totalVisible);
+            
+            // 滚动到顶部
+            document.getElementById('archive-grid').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        function applyPagination() {
+            const cards = document.querySelectorAll('.archive-card');
+            const startIndex = (globalState.currentPage - 1) * globalState.itemsPerPage;
+            const endIndex = startIndex + globalState.itemsPerPage;
+            
+            cards.forEach((card, index) => {
+                const isVisible = !card.style.display || card.style.display !== 'none';
+                if (isVisible) {
+                    const visibleIndex = Array.from(cards).slice(0, index + 1)
+                        .filter(c => !c.style.display || c.style.display !== 'none').length - 1;
+                    
+                    if (visibleIndex >= startIndex && visibleIndex < endIndex) {
+                        card.style.display = 'block';
+                    } else {
+                        card.style.display = 'none';
+                    }
+                }
+            });
+        }
+
+        // 键盘快捷键增强
+        function initializeKeyboardShortcuts() {
+            document.addEventListener('keydown', function(e) {
+                if (e.ctrlKey || e.metaKey) {
+                    switch(e.key) {
+                        case 'a':
+                            e.preventDefault();
+                            document.getElementById('selectAll').click();
+                            showNotification('全选/取消全选', 'info', 1000);
+                            break;
+                        case 'f':
+                            e.preventDefault();
+                            document.getElementById('archiveSearch').focus();
+                            showNotification('搜索功能已激活', 'info', 1000);
+                            break;
+                        case 'd':
+                            e.preventDefault();
+                            if (globalState.selectedArchives.size > 0) {
+                                bulkDownload();
+                            } else {
+                                showNotification('请先选择要下载的档案', 'warning');
+                            }
+                            break;
+                        case '?':
+                            e.preventDefault();
+                            showKeyboardHelp();
+                            break;
+                    }
+                } else if (e.key === 'Escape') {
+                    // 关闭模态框
+                    document.querySelectorAll('.modal.show').forEach(modal => {
+                        modal.classList.remove('show');
+                    });
+                    hideSearchSuggestions();
+                } else if (e.key === 'F1') {
+                    e.preventDefault();
+                    showKeyboardHelp();
+                }
+            });
+        }
+
+        // 显示快捷键帮助
+        function showKeyboardHelp() {
+            showModal('helpModal', {
+                title: '键盘快捷键帮助'
+            });
+        }
+
+        // 在createModal函数中添加帮助模态框
+        function createHelpModal() {
+            return `
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h3 class="modal-title">键盘快捷键帮助</h3>
+                        <button class="modal-close" onclick="closeModal('helpModal')">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="shortcuts-list">
+                            <div class="shortcut-item">
+                                <kbd>Ctrl + A</kbd>
+                                <span>全选/取消全选档案</span>
+                            </div>
+                            <div class="shortcut-item">
+                                <kbd>Ctrl + F</kbd>
+                                <span>聚焦搜索框</span>
+                            </div>
+                            <div class="shortcut-item">
+                                <kbd>Ctrl + D</kbd>
+                                <span>批量下载选中档案</span>
+                            </div>
+                            <div class="shortcut-item">
+                                <kbd>Esc</kbd>
+                                <span>关闭模态框/隐藏建议</span>
+                            </div>
+                            <div class="shortcut-item">
+                                <kbd>F1</kbd>
+                                <span>显示帮助</span>
+                            </div>
+                            <div class="shortcut-item">
+                                <kbd>Enter</kbd>
+                                <span>确认搜索</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="modal-footer">
+                        <button class="btn btn-primary" onclick="closeModal('helpModal')">知道了</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // 初始化所有增强功能
+        document.addEventListener('DOMContentLoaded', function() {
+            initializeAdvancedSearch();
+            initializeSorting();
+            initializeBulkOperations();
+            initializePagination();
+            initializeTooltips();
+            initializeKeyboardShortcuts();
+            
+            // 显示欢迎消息
+            setTimeout(() => {
+                showNotification('档案列表页面已加载完成，所有功能已激活', 'success');
+            }, 1000);
+        });
+    </script>
+
+    <!-- 添加样式 -->
+    <style>
+        /* 通知系统样式 */
+        .notification-container {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 10000;
+            max-width: 400px;
+        }
+
+        .notification {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);
+            margin-bottom: 10px;
+            transform: translateX(100%);
+            transition: transform 0.3s ease;
+            border-left: 4px solid var(--color-primary);
+        }
+
+        .notification.notification-success { border-left-color: var(--color-success); }
+        .notification.notification-error { border-left-color: var(--color-danger); }
+        .notification.notification-warning { border-left-color: var(--color-warning); }
+
+        .notification.show { transform: translateX(0); }
+
+        .notification-content {
+            display: flex;
+            align-items: center;
+            padding: 12px 16px;
+            gap: 8px;
+        }
+
+        .notification-close {
+            margin-left: auto;
+            background: none;
+            border: none;
+            color: var(--text-muted);
+            cursor: pointer;
+            padding: 4px;
+        }
+
+        /* 搜索建议样式 */
+        .search-suggestions {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
+            z-index: 1000;
+            max-height: 300px;
+            overflow-y: auto;
+            display: none;
+        }
+
+        .suggestions-title {
+            padding: 8px 12px;
+            font-size: 12px;
+            color: var(--text-muted);
+            background: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .suggestion-item {
+            padding: 10px 12px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: background-color 0.2s;
+        }
+
+        .suggestion-item:hover {
+            background: var(--bg-secondary);
+        }
+
+        .suggestion-icon {
+            color: var(--text-muted);
+            font-size: 12px;
+        }
+
+        .search-highlight {
+            background: yellow;
+            padding: 0 2px;
+            border-radius: 2px;
+        }
+
+        /* 批量操作工具栏 */
+        .bulk-toolbar {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%) translateY(100px);
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+            padding: 16px 24px;
+            z-index: 1000;
+            transition: transform 0.3s ease;
+            border: 1px solid var(--border-color);
+        }
+
+        .bulk-toolbar.show {
+            transform: translateX(-50%) translateY(0);
+        }
+
+        .bulk-toolbar-content {
+            display: flex;
+            align-items: center;
+            gap: 16px;
+        }
+
+        .bulk-info {
+            font-weight: 500;
+            color: var(--color-primary);
+        }
+
+        .bulk-actions {
+            display: flex;
+            gap: 8px;
+        }
+
+        /* 模态框样式 */
+        .modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.5);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 2000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s ease;
+        }
+
+        .modal.show {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+            max-width: 500px;
+            width: 90%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 20px 24px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        .modal-title {
+            font-size: 18px;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 16px;
+            cursor: pointer;
+            color: var(--text-muted);
+            padding: 4px;
+        }
+
+        .modal-body {
+            padding: 24px;
+        }
+
+        .modal-message {
+            margin-bottom: 16px;
+            color: var(--text-secondary);
+        }
+
+        .modal-footer {
+            display: flex;
+            gap: 12px;
+            justify-content: flex-end;
+            padding: 20px 24px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .confirm-icon {
+            text-align: center;
+            margin-bottom: 16px;
+        }
+
+        .confirm-icon i {
+            font-size: 48px;
+        }
+
+        .confirm-icon.danger i { color: var(--color-danger); }
+
+        .category-tree-modal .tree-node {
+            padding: 12px;
+            cursor: pointer;
+            border-radius: 6px;
+            margin-bottom: 4px;
+            transition: background-color 0.2s;
+        }
+
+        .category-tree-modal .tree-node:hover {
+            background: var(--bg-secondary);
+        }
+
+                 .category-tree-modal .tree-node.selected {
+             background: var(--color-primary);
+             color: white;
+         }
+
+         /* 大型模态框 */
+         .large-modal {
+             max-width: 90vw;
+             width: 900px;
+             max-height: 90vh;
+         }
+
+         /* 预览容器样式 */
+         .preview-container {
+             height: 600px;
+             display: flex;
+             flex-direction: column;
+         }
+
+         .preview-toolbar {
+             display: flex;
+             align-items: center;
+             gap: 12px;
+             padding: 12px;
+             background: var(--bg-secondary);
+             border-bottom: 1px solid var(--border-color);
+             border-radius: 6px 6px 0 0;
+         }
+
+         .zoom-level {
+             font-weight: 500;
+             min-width: 50px;
+             text-align: center;
+         }
+
+         .preview-content {
+             flex: 1;
+             background: #f8f9fa;
+             display: flex;
+             align-items: center;
+             justify-content: center;
+             overflow: auto;
+             position: relative;
+         }
+
+         .preview-placeholder {
+             text-align: center;
+             color: var(--text-muted);
+         }
+
+         .preview-icon {
+             font-size: 64px;
+             margin-bottom: 16px;
+             color: var(--color-primary);
+         }
+
+         /* 表单样式增强 */
+         .form-group {
+             margin-bottom: 16px;
+         }
+
+         .form-label {
+             display: block;
+             margin-bottom: 6px;
+             font-weight: 500;
+             color: var(--text-primary);
+         }
+
+         .form-input {
+             width: 100%;
+             padding: 10px 12px;
+             border: 1px solid var(--border-color);
+             border-radius: 6px;
+             font-size: 14px;
+             transition: border-color 0.2s, box-shadow 0.2s;
+         }
+
+         .form-input:focus {
+             outline: none;
+             border-color: var(--color-primary);
+             box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+         }
+
+         .form-input[required]:invalid {
+             border-color: var(--color-danger);
+         }
+
+         .text-red-500 {
+             color: #ef4444;
+         }
+
+         /* 重新预约信息样式 */
+         .reschedule-info {
+             background: rgba(59, 130, 246, 0.05);
+             padding: 16px;
+             border-radius: 8px;
+             border-left: 4px solid var(--color-primary);
+         }
+
+         /* 按钮尺寸变体 */
+         .btn-sm {
+             padding: 6px 12px;
+             font-size: 12px;
+         }
+
+         /* 快捷键帮助样式 */
+         .shortcuts-list {
+             space: 12px 0;
+         }
+
+         .shortcut-item {
+             display: flex;
+             align-items: center;
+             justify-content: space-between;
+             padding: 12px 0;
+             border-bottom: 1px solid var(--border-color);
+         }
+
+         .shortcut-item:last-child {
+             border-bottom: none;
+         }
+
+         kbd {
+             background: var(--bg-secondary);
+             border: 1px solid var(--border-color);
+             border-radius: 4px;
+             padding: 4px 8px;
+             font-family: 'Courier New', monospace;
+             font-size: 12px;
+             font-weight: 600;
+             color: var(--text-primary);
+             box-shadow: 0 1px 2px rgba(0, 0, 0, 0.1);
+         }
+
+         .shortcut-item span {
+             color: var(--text-secondary);
+         }
+
+        /* 工具提示 */
+        .tooltip {
+            position: absolute;
+            background: rgba(0, 0, 0, 0.8);
+            color: white;
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            white-space: nowrap;
+            z-index: 3000;
+            opacity: 0;
+            transform: translateX(-50%);
+            transition: opacity 0.2s;
+            pointer-events: none;
+        }
+
+        .tooltip.show {
+            opacity: 1;
+        }
+
+        .tooltip::after {
+            content: '';
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            border: 4px solid transparent;
+            border-top-color: rgba(0, 0, 0, 0.8);
+        }
+
+        /* 响应式调整 */
+        @media (max-width: 768px) {
+            .bulk-toolbar {
+                left: 10px;
+                right: 10px;
+                transform: translateY(100px);
+            }
+
+            .bulk-toolbar.show {
+                transform: translateY(0);
+            }
+
+            .bulk-toolbar-content {
+                flex-direction: column;
+                gap: 12px;
+            }
+
+            .notification-container {
+                left: 10px;
+                right: 10px;
+                max-width: none;
+            }
+
+            .modal-content {
+                margin: 20px;
+                width: calc(100% - 40px);
+            }
+        }
+    </style>
+</body>
+</html> 

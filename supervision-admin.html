@@ -1,0 +1,1208 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>督办管理 - 医学会管理平台</title>
+    <link href="https://cdn.staticfile.org/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="modern-design-system.css" rel="stylesheet">
+    <style>
+        html, body {
+            background-color: #faf9f7 !important;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: var(--font-sans);
+        }
+
+        .page-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: var(--space-xl);
+        }
+
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: var(--space-xl);
+        }
+
+        .page-title {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--gray-800);
+            margin: 0;
+        }
+
+        .breadcrumb {
+            color: var(--gray-500);
+            font-size: 14px;
+            margin-top: var(--space-xs);
+        }
+
+        .header-actions {
+            display: flex;
+            gap: var(--space-md);
+        }
+
+        .btn {
+            padding: var(--space-sm) var(--space-lg);
+            border-radius: var(--radius-lg);
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: var(--space-sm);
+        }
+
+        .btn-primary {
+            background: var(--primary-600);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-700);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .btn-secondary {
+            background: white;
+            color: var(--gray-700);
+            border: 1px solid var(--gray-200);
+        }
+
+        .btn-secondary:hover {
+            background: var(--gray-50);
+            border-color: var(--gray-300);
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #dc2626;
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #059669;
+        }
+
+        .btn-warning {
+            background: var(--warning);
+            color: white;
+        }
+
+        .btn-warning:hover {
+            background: #d97706;
+        }
+
+        .btn-sm {
+            padding: var(--space-xs) var(--space-md);
+            font-size: 12px;
+        }
+
+        .tabs {
+            display: flex;
+            gap: var(--space-xs);
+            background: white;
+            border-radius: var(--radius-xl);
+            padding: var(--space-sm);
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--gray-100);
+            margin-bottom: var(--space-lg);
+        }
+
+        .tab {
+            flex: 1;
+            padding: var(--space-md) var(--space-lg);
+            border: none;
+            background: none;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--gray-500);
+            border-radius: var(--radius-lg);
+            transition: all 0.3s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: var(--space-sm);
+        }
+
+        .tab:hover {
+            background: var(--gray-50);
+        }
+
+        .tab.active {
+            background: var(--primary-600);
+            color: white;
+        }
+
+        .content-section {
+            background: white;
+            border-radius: var(--radius-xl);
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--gray-100);
+            overflow: hidden;
+        }
+
+        .section-header {
+            padding: var(--space-lg) var(--space-xl);
+            border-bottom: 1px solid var(--gray-100);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--gray-800);
+            margin: 0;
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+        }
+
+        .section-title-icon {
+            width: 32px;
+            height: 32px;
+            border-radius: var(--radius-lg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 14px;
+        }
+
+        .section-title-icon.menu { background: #dbeafe; color: #2563eb; }
+        .section-title-icon.permission { background: #fef3c7; color: #d97706; }
+        .section-title-icon.item { background: #d1fae5; color: #059669; }
+        .section-title-icon.log { background: #fce7f3; color: #be185d; }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .data-table th {
+            background: var(--gray-50);
+            padding: var(--space-md) var(--space-lg);
+            text-align: left;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--gray-600);
+            border-bottom: 1px solid var(--gray-200);
+            white-space: nowrap;
+        }
+
+        .data-table td {
+            padding: var(--space-md) var(--space-lg);
+            border-bottom: 1px solid var(--gray-100);
+            font-size: 14px;
+            color: var(--gray-700);
+        }
+
+        .data-table tr:hover {
+            background: var(--gray-50);
+        }
+
+        .status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: var(--space-xs);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .status-badge.active {
+            background: #d1fae5;
+            color: #059669;
+        }
+
+        .status-badge.inactive {
+            background: #f3f4f6;
+            color: #6b7280;
+        }
+
+        .action-link {
+            color: var(--primary-600);
+            text-decoration: none;
+            font-size: 13px;
+            font-weight: 500;
+            cursor: pointer;
+            margin-right: var(--space-md);
+        }
+
+        .action-link:hover {
+            text-decoration: underline;
+        }
+
+        .action-link.danger {
+            color: var(--danger);
+        }
+
+        .action-link.danger:hover {
+            color: #dc2626;
+        }
+
+        .search-bar {
+            background: white;
+            border-radius: var(--radius-xl);
+            padding: var(--space-lg);
+            box-shadow: var(--shadow-sm);
+            margin-bottom: var(--space-lg);
+            border: 1px solid var(--gray-100);
+        }
+
+        .search-form {
+            display: flex;
+            gap: var(--space-md);
+            flex-wrap: wrap;
+            align-items: flex-end;
+        }
+
+        .form-group {
+            flex: 1;
+            min-width: 180px;
+        }
+
+        .form-label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--gray-600);
+            margin-bottom: var(--space-xs);
+        }
+
+        .form-input {
+            width: 100%;
+            padding: var(--space-sm) var(--space-md);
+            border: 1px solid var(--gray-200);
+            border-radius: var(--radius-md);
+            font-size: 14px;
+            transition: all 0.2s ease;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--primary-500);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .form-select {
+            width: 100%;
+            padding: var(--space-sm) var(--space-md);
+            border: 1px solid var(--gray-200);
+            border-radius: var(--radius-md);
+            font-size: 14px;
+            background: white;
+            cursor: pointer;
+        }
+
+        .form-select:focus {
+            outline: none;
+            border-color: var(--primary-500);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 2000;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: var(--radius-xl);
+            width: 90%;
+            max-width: 700px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            padding: var(--space-xl);
+            border-bottom: 1px solid var(--gray-100);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--gray-800);
+            margin: 0;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            font-size: 20px;
+            color: var(--gray-500);
+            cursor: pointer;
+        }
+
+        .modal-body {
+            padding: var(--space-xl);
+        }
+
+        .modal-footer {
+            padding: var(--space-xl);
+            border-top: 1px solid var(--gray-100);
+            display: flex;
+            justify-content: flex-end;
+            gap: var(--space-md);
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: var(--space-lg);
+        }
+
+        .form-textarea {
+            width: 100%;
+            padding: var(--space-md);
+            border: 1px solid var(--gray-200);
+            border-radius: var(--radius-md);
+            font-size: 14px;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .form-textarea:focus {
+            outline: none;
+            border-color: var(--primary-500);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .form-label.required::after {
+            content: '*';
+            color: var(--danger);
+            margin-left: 4px;
+        }
+
+        .checkbox-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: var(--space-md);
+            padding: var(--space-md);
+            background: var(--gray-50);
+            border-radius: var(--radius-lg);
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+            cursor: pointer;
+        }
+
+        .checkbox-item input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        .permission-tag {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 500;
+            margin-right: var(--space-xs);
+            margin-bottom: var(--space-xs);
+        }
+
+        .permission-tag.view { background: #dbeafe; color: #2563eb; }
+        .permission-tag.edit { background: #fef3c7; color: #d97706; }
+        .permission-tag.delete { background: #fee2e2; color: #dc2626; }
+        .permission-tag.approve { background: #d1fae5; color: #059669; }
+
+        .empty-state {
+            text-align: center;
+            padding: var(--space-2xl);
+            color: var(--gray-500);
+        }
+
+        .empty-state i {
+            font-size: 48px;
+            margin-bottom: var(--space-md);
+            color: var(--gray-300);
+        }
+
+        .tag {
+            display: inline-block;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 500;
+            margin-right: var(--space-xs);
+        }
+
+        .tag-type-1 { background: #e0e7ff; color: #4338ca; }
+        .tag-type-2 { background: #fef3c7; color: #d97706; }
+        .tag-type-3 { background: #d1fae5; color: #059669; }
+        .tag-type-4 { background: #fce7f3; color: #be185d; }
+
+        .switch {
+            position: relative;
+            display: inline-block;
+            width: 44px;
+            height: 24px;
+        }
+
+        .switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: var(--gray-300);
+            transition: 0.3s;
+            border-radius: 24px;
+        }
+
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: 0.3s;
+            border-radius: 50%;
+        }
+
+        input:checked + .slider {
+            background-color: var(--primary-600);
+        }
+
+        input:checked + .slider:before {
+            transform: translateX(20px);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="page-container">
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">督办管理后台</h1>
+                <div class="breadcrumb">首页 / 督办管理 / 管理</div>
+            </div>
+            <div class="header-actions">
+                <button class="btn btn-secondary" onclick="refreshData()">
+                    <i class="fas fa-sync-alt"></i>
+                    刷新
+                </button>
+            </div>
+        </div>
+
+        <div class="tabs">
+            <button class="tab active" onclick="switchTab('menu')">
+                <i class="fas fa-bars"></i>
+                系统菜单
+            </button>
+            <button class="tab" onclick="switchTab('permission')">
+                <i class="fas fa-shield-alt"></i>
+                权限配置
+            </button>
+            <button class="tab" onclick="switchTab('item')">
+                <i class="fas fa-tasks"></i>
+                事项管理
+            </button>
+            <button class="tab" onclick="switchTab('log')">
+                <i class="fas fa-history"></i>
+                操作日志
+            </button>
+        </div>
+
+        <div class="tab-content active" id="menuTab">
+            <div class="content-section">
+                <div class="section-header">
+                    <h3 class="section-title">
+                        <div class="section-title-icon menu">
+                            <i class="fas fa-bars"></i>
+                        </div>
+                        系统菜单管理
+                    </h3>
+                    <button class="btn btn-primary btn-sm" onclick="showAddMenuModal()">
+                        <i class="fas fa-plus"></i>
+                        新增菜单
+                    </button>
+                </div>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>菜单名称</th>
+                                <th>菜单图标</th>
+                                <th>菜单路径</th>
+                                <th>排序</th>
+                                <th>状态</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>待办督办</td>
+                                <td><i class="fas fa-clock"></i></td>
+                                <td>/supervision/pending</td>
+                                <td>1</td>
+                                <td><span class="status-badge active">启用</span></td>
+                                <td>
+                                    <a class="action-link" onclick="editMenu(1)">编辑</a>
+                                    <a class="action-link danger" onclick="deleteMenu(1)">删除</a>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>办理中</td>
+                                <td><i class="fas fa-spinner"></i></td>
+                                <td>/supervision/in-progress</td>
+                                <td>2</td>
+                                <td><span class="status-badge active">启用</span></td>
+                                <td>
+                                    <a class="action-link" onclick="editMenu(2)">编辑</a>
+                                    <a class="action-link danger" onclick="deleteMenu(2)">删除</a>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>所有督办</td>
+                                <td><i class="fas fa-list"></i></td>
+                                <td>/supervision/all</td>
+                                <td>3</td>
+                                <td><span class="status-badge active">启用</span></td>
+                                <td>
+                                    <a class="action-link" onclick="editMenu(3)">编辑</a>
+                                    <a class="action-link danger" onclick="deleteMenu(3)">删除</a>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>统计分析</td>
+                                <td><i class="fas fa-chart-pie"></i></td>
+                                <td>/supervision/statistics</td>
+                                <td>4</td>
+                                <td><span class="status-badge active">启用</span></td>
+                                <td>
+                                    <a class="action-link" onclick="editMenu(4)">编辑</a>
+                                    <a class="action-link danger" onclick="deleteMenu(4)">删除</a>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>管理</td>
+                                <td><i class="fas fa-cog"></i></td>
+                                <td>/supervision/admin</td>
+                                <td>5</td>
+                                <td><span class="status-badge active">启用</span></td>
+                                <td>
+                                    <a class="action-link" onclick="editMenu(5)">编辑</a>
+                                    <a class="action-link danger" onclick="deleteMenu(5)">删除</a>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>草稿箱</td>
+                                <td><i class="fas fa-file-alt"></i></td>
+                                <td>/supervision/draft</td>
+                                <td>6</td>
+                                <td><span class="status-badge active">启用</span></td>
+                                <td>
+                                    <a class="action-link" onclick="editMenu(6)">编辑</a>
+                                    <a class="action-link danger" onclick="deleteMenu(6)">删除</a>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="tab-content" id="permissionTab">
+            <div class="content-section">
+                <div class="section-header">
+                    <h3 class="section-title">
+                        <div class="section-title-icon permission">
+                            <i class="fas fa-shield-alt"></i>
+                        </div>
+                        权限配置
+                    </h3>
+                    <button class="btn btn-primary btn-sm" onclick="showAddRoleModal()">
+                        <i class="fas fa-plus"></i>
+                        新增角色
+                    </button>
+                </div>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>角色名称</th>
+                                <th>角色描述</th>
+                                <th>权限范围</th>
+                                <th>用户数</th>
+                                <th>状态</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>系统管理员</td>
+                                <td>拥有系统所有权限</td>
+                                <td>
+                                    <span class="permission-tag view">查看</span>
+                                    <span class="permission-tag edit">编辑</span>
+                                    <span class="permission-tag delete">删除</span>
+                                    <span class="permission-tag approve">审批</span>
+                                </td>
+                                <td>3</td>
+                                <td><span class="status-badge active">启用</span></td>
+                                <td>
+                                    <a class="action-link" onclick="editRole(1)">编辑</a>
+                                    <a class="action-link" onclick="configPermission(1)">配置权限</a>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>督办管理员</td>
+                                <td>负责督办事项管理和审批</td>
+                                <td>
+                                    <span class="permission-tag view">查看</span>
+                                    <span class="permission-tag edit">编辑</span>
+                                    <span class="permission-tag approve">审批</span>
+                                </td>
+                                <td>5</td>
+                                <td><span class="status-badge active">启用</span></td>
+                                <td>
+                                    <a class="action-link" onclick="editRole(2)">编辑</a>
+                                    <a class="action-link" onclick="configPermission(2)">配置权限</a>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>普通用户</td>
+                                <td>只能查看和反馈本人相关督办</td>
+                                <td>
+                                    <span class="permission-tag view">查看</span>
+                                    <span class="permission-tag edit">反馈</span>
+                                </td>
+                                <td>48</td>
+                                <td><span class="status-badge active">启用</span></td>
+                                <td>
+                                    <a class="action-link" onclick="editRole(3)">编辑</a>
+                                    <a class="action-link" onclick="configPermission(3)">配置权限</a>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>访客</td>
+                                <td>仅查看权限</td>
+                                <td>
+                                    <span class="permission-tag view">查看</span>
+                                </td>
+                                <td>12</td>
+                                <td><span class="status-badge inactive">禁用</span></td>
+                                <td>
+                                    <a class="action-link" onclick="editRole(4)">编辑</a>
+                                    <a class="action-link" onclick="configPermission(4)">配置权限</a>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="tab-content" id="itemTab">
+            <div class="search-bar">
+                <form class="search-form">
+                    <div class="form-group">
+                        <label class="form-label">督办编号</label>
+                        <input type="text" class="form-input" placeholder="请输入督办编号">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">督办名称</label>
+                        <input type="text" class="form-input" placeholder="请输入督办名称">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">督办状态</label>
+                        <select class="form-select">
+                            <option value="">全部状态</option>
+                            <option value="pending">待办</option>
+                            <option value="in-progress">办理中</option>
+                            <option value="completed">已完成</option>
+                            <option value="cancelled">已撤销</option>
+                        </select>
+                    </div>
+                    <div class="form-group" style="flex: 0 0 auto;">
+                        <button type="button" class="btn btn-primary" onclick="searchItems()">
+                            <i class="fas fa-search"></i>
+                            查询
+                        </button>
+                    </div>
+                    <div class="form-group" style="flex: 0 0 auto;">
+                        <button type="button" class="btn btn-secondary" onclick="resetSearch()">
+                            <i class="fas fa-redo"></i>
+                            重置
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="content-section">
+                <div class="section-header">
+                    <h3 class="section-title">
+                        <div class="section-title-icon item">
+                            <i class="fas fa-tasks"></i>
+                        </div>
+                        督办事项管理
+                    </h3>
+                </div>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>督办编号</th>
+                                <th>督办名称</th>
+                                <th>督办类型</th>
+                                <th>主办部门</th>
+                                <th>责任人</th>
+                                <th>状态</th>
+                                <th>创建时间</th>
+                                <th>操作</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>DB-2024-001</td>
+                                <td>年度工作计划落实</td>
+                                <td><span class="tag tag-type-1">领导批示</span></td>
+                                <td>办公室</td>
+                                <td>李明</td>
+                                <td><span class="status-badge active">办理中</span></td>
+                                <td>2024-02-15</td>
+                                <td>
+                                    <a class="action-link" onclick="viewItem('DB-2024-001')">查看</a>
+                                    <a class="action-link" onclick="editItem('DB-2024-001')">编辑</a>
+                                    <a class="action-link" onclick="closeItem('DB-2024-001')">关闭</a>
+                                    <a class="action-link danger" onclick="deleteItem('DB-2024-001')">删除</a>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>DB-2024-002</td>
+                                <td>财务制度修订</td>
+                                <td><span class="tag tag-type-2">会议决议</span></td>
+                                <td>财务部</td>
+                                <td>王芳</td>
+                                <td><span class="status-badge active">办理中</span></td>
+                                <td>2024-02-18</td>
+                                <td>
+                                    <a class="action-link" onclick="viewItem('DB-2024-002')">查看</a>
+                                    <a class="action-link" onclick="editItem('DB-2024-002')">编辑</a>
+                                    <a class="action-link" onclick="closeItem('DB-2024-002')">关闭</a>
+                                    <a class="action-link danger" onclick="deleteItem('DB-2024-002')">删除</a>
+                                </td>
+                            </tr>
+                            <tr>
+                                <td>DB-2024-005</td>
+                                <td>安全检查整改</td>
+                                <td><span class="tag tag-type-1">领导批示</span></td>
+                                <td>安全办</td>
+                                <td>陈静</td>
+                                <td><span class="status-badge inactive">已完成</span></td>
+                                <td>2024-02-25</td>
+                                <td>
+                                    <a class="action-link" onclick="viewItem('DB-2024-005')">查看</a>
+                                    <a class="action-link" onclick="editItem('DB-2024-005')">编辑</a>
+                                    <a class="action-link" onclick="reopenItem('DB-2024-005')">重新打开</a>
+                                    <a class="action-link danger" onclick="deleteItem('DB-2024-005')">删除</a>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="tab-content" id="logTab">
+            <div class="search-bar">
+                <form class="search-form">
+                    <div class="form-group">
+                        <label class="form-label">操作人</label>
+                        <input type="text" class="form-input" placeholder="请输入操作人">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">操作类型</label>
+                        <select class="form-select">
+                            <option value="">全部类型</option>
+                            <option value="create">新建</option>
+                            <option value="edit">编辑</option>
+                            <option value="delete">删除</option>
+                            <option value="approve">审批</option>
+                            <option value="feedback">反馈</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">操作时间</label>
+                        <input type="date" class="form-input">
+                    </div>
+                    <div class="form-group" style="flex: 0 0 auto;">
+                        <button type="button" class="btn btn-primary" onclick="searchLogs()">
+                            <i class="fas fa-search"></i>
+                            查询
+                        </button>
+                    </div>
+                    <div class="form-group" style="flex: 0 0 auto;">
+                        <button type="button" class="btn btn-secondary" onclick="resetSearch()">
+                            <i class="fas fa-redo"></i>
+                            重置
+                        </button>
+                    </div>
+                </form>
+            </div>
+
+            <div class="content-section">
+                <div class="section-header">
+                    <h3 class="section-title">
+                        <div class="section-title-icon log">
+                            <i class="fas fa-history"></i>
+                        </div>
+                        操作日志
+                    </h3>
+                </div>
+                <div class="table-container">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>操作时间</th>
+                                <th>操作人</th>
+                                <th>操作类型</th>
+                                <th>操作对象</th>
+                                <th>操作内容</th>
+                                <th>IP地址</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td>2024-03-08 14:30:25</td>
+                                <td>张总</td>
+                                <td><span class="tag tag-type-3">审批通过</span></td>
+                                <td>DB-2024-006</td>
+                                <td>同意督办立项</td>
+                                <td>192.168.1.100</td>
+                            </tr>
+                            <tr>
+                                <td>2024-03-08 10:15:32</td>
+                                <td>李明</td>
+                                <td><span class="tag tag-type-2">提交反馈</span></td>
+                                <td>DB-2024-001</td>
+                                <td>提交进度反馈，完成度75%</td>
+                                <td>192.168.1.101</td>
+                            </tr>
+                            <tr>
+                                <td>2024-03-08 09:20:18</td>
+                                <td>王芳</td>
+                                <td><span class="tag tag-type-2">申请延期</span></td>
+                                <td>DB-2024-002</td>
+                                <td>申请延期至2024-04-15</td>
+                                <td>192.168.1.102</td>
+                            </tr>
+                            <tr>
+                                <td>2024-03-07 16:45:50</td>
+                                <td>刘强</td>
+                                <td><span class="tag tag-type-1">新建督办</span></td>
+                                <td>DB-2024-006</td>
+                                <td>创建督办事项：年度财务制度修订</td>
+                                <td>192.168.1.103</td>
+                            </tr>
+                            <tr>
+                                <td>2024-03-07 14:20:33</td>
+                                <td>陈静</td>
+                                <td><span class="tag tag-type-3">申请办结</span></td>
+                                <td>DB-2024-005</td>
+                                <td>申请正常办结，完成度100%</td>
+                                <td>192.168.1.104</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="menuModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">新增菜单</h3>
+                <button class="modal-close" onclick="closeMenuModal()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label class="form-label required">菜单名称</label>
+                        <input type="text" class="form-input" placeholder="请输入菜单名称">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">菜单图标</label>
+                        <input type="text" class="form-input" placeholder="请输入图标类名">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label required">菜单路径</label>
+                        <input type="text" class="form-input" placeholder="请输入菜单路径">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">排序</label>
+                        <input type="number" class="form-input" placeholder="请输入排序号">
+                    </div>
+                </div>
+                <div class="form-group" style="margin-top: var(--space-lg);">
+                    <label class="form-label">状态</label>
+                    <div style="display: flex; align-items: center; gap: var(--space-sm);">
+                        <label class="switch">
+                            <input type="checkbox" checked>
+                            <span class="slider"></span>
+                        </label>
+                        <span style="font-size: 14px; color: var(--gray-700);">启用</span>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeMenuModal()">
+                    <i class="fas fa-times"></i>
+                    取消
+                </button>
+                <button class="btn btn-primary" onclick="saveMenu()">
+                    <i class="fas fa-save"></i>
+                    保存
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div class="modal" id="roleModal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h3 class="modal-title">新增角色</h3>
+                <button class="modal-close" onclick="closeRoleModal()">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label required">角色名称</label>
+                    <input type="text" class="form-input" placeholder="请输入角色名称">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">角色描述</label>
+                    <textarea class="form-textarea" placeholder="请输入角色描述"></textarea>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">权限配置</label>
+                    <div class="checkbox-group">
+                        <label class="checkbox-item">
+                            <input type="checkbox" checked>
+                            <span>查看督办</span>
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" checked>
+                            <span>新建督办</span>
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" checked>
+                            <span>编辑督办</span>
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" checked>
+                            <span>删除督办</span>
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" checked>
+                            <span>提交反馈</span>
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" checked>
+                            <span>审批督办</span>
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" checked>
+                            <span>查看统计</span>
+                        </label>
+                        <label class="checkbox-item">
+                            <input type="checkbox" checked>
+                            <span>系统管理</span>
+                        </label>
+                    </div>
+                </div>
+                <div class="form-group" style="margin-top: var(--space-lg);">
+                    <label class="form-label">状态</label>
+                    <div style="display: flex; align-items: center; gap: var(--space-sm);">
+                        <label class="switch">
+                            <input type="checkbox" checked>
+                            <span class="slider"></span>
+                        </label>
+                        <span style="font-size: 14px; color: var(--gray-700);">启用</span>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeRoleModal()">
+                    <i class="fas fa-times"></i>
+                    取消
+                </button>
+                <button class="btn btn-primary" onclick="saveRole()">
+                    <i class="fas fa-save"></i>
+                    保存
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        function switchTab(tab) {
+            document.querySelectorAll('.tab').forEach(item => {
+                item.classList.remove('active');
+            });
+            event.currentTarget.classList.add('active');
+
+            document.querySelectorAll('.tab-content').forEach(content => {
+                content.classList.remove('active');
+            });
+            document.getElementById(tab + 'Tab').classList.add('active');
+        }
+
+        function showAddMenuModal() {
+            document.getElementById('menuModal').classList.add('show');
+        }
+
+        function closeMenuModal() {
+            document.getElementById('menuModal').classList.remove('show');
+        }
+
+        function saveMenu() {
+            alert('菜单保存成功！');
+            closeMenuModal();
+        }
+
+        function editMenu(id) {
+            alert('编辑菜单功能待实现');
+        }
+
+        function deleteMenu(id) {
+            if (confirm('确定要删除该菜单吗？')) {
+                alert('菜单删除成功！');
+            }
+        }
+
+        function showAddRoleModal() {
+            document.getElementById('roleModal').classList.add('show');
+        }
+
+        function closeRoleModal() {
+            document.getElementById('roleModal').classList.remove('show');
+        }
+
+        function saveRole() {
+            alert('角色保存成功！');
+            closeRoleModal();
+        }
+
+        function editRole(id) {
+            alert('编辑角色功能待实现');
+        }
+
+        function configPermission(id) {
+            alert('权限配置功能待实现');
+        }
+
+        function viewItem(id) {
+            window.open('supervision-detail.html?id=' + id, '_blank');
+        }
+
+        function editItem(id) {
+            alert('编辑督办事项功能待实现');
+        }
+
+        function closeItem(id) {
+            if (confirm('确定要关闭该督办事项吗？')) {
+                alert('督办事项已关闭！');
+            }
+        }
+
+        function reopenItem(id) {
+            if (confirm('确定要重新打开该督办事项吗？')) {
+                alert('督办事项已重新打开！');
+            }
+        }
+
+        function deleteItem(id) {
+            if (confirm('确定要删除该督办事项吗？此操作不可恢复！')) {
+                alert('督办事项已删除！');
+            }
+        }
+
+        function searchItems() {
+            alert('查询功能待实现');
+        }
+
+        function searchLogs() {
+            alert('查询功能待实现');
+        }
+
+        function resetSearch() {
+            document.querySelectorAll('.search-form').forEach(form => {
+                form.reset();
+            });
+        }
+
+        function refreshData() {
+            alert('数据已刷新');
+        }
+    </script>
+</body>
+</html>

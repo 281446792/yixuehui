@@ -1,0 +1,2156 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>档案借阅管理</title>
+    <link href="https://cdn.staticfile.org/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdn.staticfile.org/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet">
+    <link href="modern-design-system.css" rel="stylesheet">
+    <style>
+        body {
+            font-family: var(--font-sans);
+            background: var(--gray-50);
+        }
+
+        /* 确保Font Awesome图标正确显示 */
+        .fas, .fa {
+            font-family: "Font Awesome 6 Free", FontAwesome, sans-serif !important;
+            font-weight: 900 !important;
+            font-style: normal !important;
+            font-variant: normal !important;
+            text-transform: none !important;
+            line-height: 1 !important;
+            -webkit-font-smoothing: antialiased;
+            -moz-osx-font-smoothing: grayscale;
+            opacity: 1 !important;
+            visibility: visible !important;
+            display: inline-block !important;
+        }
+
+        /* 页面头部样式 */
+        .page-header {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: var(--space-lg);
+            margin-bottom: var(--space-md);
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--gray-200);
+        }
+
+        .header-content {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: var(--space-md);
+        }
+
+        .header-info {
+            flex: 1;
+        }
+
+        .header-info h1 {
+            color: var(--gray-900);
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 4px;
+        }
+
+        .header-info p {
+            color: var(--gray-600);
+            font-size: 13px;
+            margin-bottom: 0;
+        }
+
+        .header-stats {
+            display: flex;
+            gap: var(--space-md);
+            align-items: center;
+            flex: 0 0 auto;
+        }
+
+        .stat-item {
+            display: flex;
+            align-items: center;
+            gap: var(--space-xs);
+            padding: 8px 12px;
+            background: var(--gray-50);
+            border-radius: var(--radius-md);
+            border: 1px solid var(--gray-200);
+        }
+
+        .stat-icon {
+            width: 28px;
+            height: 28px;
+            border-radius: var(--radius-sm);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 12px;
+        }
+
+        .stat-icon.total { background: var(--blue-100); color: var(--blue-600); }
+        .stat-icon.pending { background: var(--yellow-100); color: var(--yellow-600); }
+        .stat-icon.borrowed { background: var(--green-100); color: var(--green-600); }
+        .stat-icon.overdue { background: var(--red-100); color: var(--red-600); }
+
+        .stat-content {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .stat-value {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--gray-900);
+            line-height: 1;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: var(--gray-600);
+            margin-top: 1px;
+            white-space: nowrap;
+        }
+
+        .header-actions {
+            display: flex;
+            gap: var(--space-md);
+            align-items: center;
+        }
+
+        /* 筛选面板 */
+        .filter-panel {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: var(--space-md);
+            margin-bottom: var(--space-md);
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--gray-200);
+        }
+
+        .filter-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--gray-900);
+            margin-bottom: var(--space-md);
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+        }
+
+        .filter-grid {
+            display: flex;
+            gap: var(--space-md);
+            margin-bottom: var(--space-md);
+            align-items: end;
+            flex-wrap: wrap;
+        }
+
+        .filter-field {
+            flex: 0 0 auto;
+            min-width: 140px;
+        }
+
+        .filter-field label {
+            display: block;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--gray-700);
+            margin-bottom: var(--space-xs);
+            white-space: nowrap;
+        }
+
+        .filter-field input,
+        .filter-field select {
+            width: 140px;
+            padding: var(--space-sm) var(--space-md);
+            border: 1px solid var(--gray-300);
+            border-radius: var(--radius-md);
+            font-size: 13px;
+            transition: all 0.2s ease;
+        }
+
+        .filter-field.borrower-field input {
+            width: 160px;
+        }
+
+        .filter-field input:focus,
+        .filter-field select:focus {
+            outline: none;
+            border-color: var(--primary-500);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .search-container {
+            position: relative;
+            width: 250px;
+            flex: 0 0 auto;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: var(--space-sm) var(--space-md) var(--space-sm) 3rem;
+            border: 1px solid var(--gray-300);
+            border-radius: var(--radius-md);
+            font-size: 14px;
+        }
+
+        .search-icon {
+            position: absolute;
+            left: var(--space-md);
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--gray-400);
+        }
+
+        /* 视图切换 */
+        .view-controls {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: var(--space-md);
+            margin-bottom: var(--space-md);
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--gray-200);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .view-toggle {
+            display: flex;
+            border-radius: var(--radius-md);
+            overflow: hidden;
+            border: 1px solid var(--gray-300);
+        }
+
+        .view-btn {
+            padding: var(--space-sm) var(--space-md);
+            border: none;
+            background: white;
+            color: var(--gray-600);
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+            transition: all 0.2s ease;
+            border-right: 1px solid var(--gray-300);
+        }
+
+        .view-btn:last-child {
+            border-right: none;
+        }
+
+        .view-btn.active {
+            background: var(--primary-500);
+            color: white;
+        }
+
+        .view-btn:hover:not(.active) {
+            background: var(--gray-50);
+        }
+
+        /* 借阅记录表格 */
+        .records-container {
+            background: white;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--gray-200);
+            overflow: hidden;
+        }
+
+        .records-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .records-table th {
+            background: var(--gray-50);
+            padding: var(--space-md);
+            text-align: left;
+            font-weight: 600;
+            color: var(--gray-700);
+            border-bottom: 1px solid var(--gray-200);
+            font-size: 14px;
+        }
+
+        .records-table td {
+            padding: var(--space-sm) var(--space-md);
+            border-bottom: 1px solid var(--gray-100);
+            vertical-align: middle;
+        }
+
+        .records-table tr:hover {
+            background: var(--gray-25);
+        }
+
+        /* 状态标签 */
+        .status-badge {
+            padding: 4px 8px;
+            border-radius: var(--radius-md);
+            font-size: 12px;
+            font-weight: 500;
+            white-space: nowrap;
+        }
+
+        .status-pending { background: #fef3c7; color: #d97706; }
+        .status-approved { background: #dcfce7; color: #16a34a; }
+        .status-borrowed { background: #dbeafe; color: #2563eb; }
+        .status-overdue { background: #fee2e2; color: #dc2626; }
+        .status-returned { background: #f3f4f6; color: #6b7280; }
+
+        /* 操作按钮 */
+        .action-btn {
+            padding: 4px 6px;
+            border: none;
+            border-radius: var(--radius-sm);
+            font-size: 12px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            margin-right: 4px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            min-width: 24px;
+            min-height: 24px;
+        }
+
+        .action-btn:last-child {
+            margin-right: 0;
+        }
+
+        .action-btn.primary {
+            background: var(--primary-500, #3b82f6);
+            color: white;
+        }
+
+        .action-btn.success {
+            background: var(--green-500, #10b981);
+            color: white;
+        }
+
+        .action-btn.danger {
+            background: var(--red-500, #ef4444);
+            color: white;
+        }
+
+        .action-btn.secondary {
+            background: var(--gray-200, #e5e7eb);
+            color: var(--gray-700, #374151);
+        }
+
+        /* 确保图标可见性 */
+        .action-btn i {
+            font-size: 11px;
+            line-height: 1;
+        }
+
+        /* 优先级图标 */
+        .priority-icon {
+            font-size: 16px;
+        }
+
+        /* 卡片视图中的状态图标 */
+        .card-header i {
+            font-size: 16px;
+        }
+
+        /* 表格中的操作按钮 */
+        .records-table .action-btn {
+            padding: 2px 4px;
+            margin-right: 2px;
+            min-width: 20px;
+            min-height: 20px;
+            font-size: 9px;
+            display: inline-flex;
+            vertical-align: top;
+        }
+
+        .records-table .action-btn i {
+            font-size: 9px;
+        }
+
+        /* 操作按钮容器 */
+        .action-buttons {
+            display: flex;
+            align-items: center;
+            justify-content: flex-start;
+            gap: 2px;
+            white-space: nowrap;
+        }
+
+        /* 卡片中的操作按钮 */
+        .card-footer .action-btn {
+            margin-right: 8px;
+            padding: 6px 10px;
+            min-width: 32px;
+            min-height: 32px;
+        }
+
+        .card-footer .action-btn i {
+            font-size: 14px;
+        }
+
+        .card-footer .action-btn:last-child {
+            margin-right: 0;
+        }
+
+        .action-btn:hover.success {
+            background: var(--green-600, #059669) !important;
+        }
+
+        .action-btn:hover.danger {
+            background: var(--red-600, #dc2626) !important;
+        }
+
+        .action-btn:hover.primary {
+            background: var(--primary-600, #2563eb) !important;
+        }
+
+        .action-btn:hover.secondary {
+            background: var(--gray-300, #d1d5db) !important;
+        }
+
+        /* 确保hover时图标不消失 */
+        .action-btn:hover i {
+            opacity: 1 !important;
+            visibility: visible !important;
+        }
+
+        /* 批量操作栏 */
+        .bulk-actions {
+            background: var(--primary-50);
+            border: 1px solid var(--primary-200);
+            border-radius: var(--radius-lg);
+            padding: var(--space-sm) var(--space-md);
+            margin-bottom: var(--space-sm);
+            display: none;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .bulk-actions.show {
+            display: flex;
+        }
+
+        .bulk-info {
+            display: flex;
+            align-items: center;
+            gap: var(--space-md);
+        }
+
+        .bulk-buttons {
+            display: flex;
+            gap: var(--space-sm);
+        }
+
+        /* 卡片视图 */
+        .card-view {
+            display: none;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: var(--space-lg);
+            padding: var(--space-lg);
+        }
+
+        .card-view.active {
+            display: grid;
+        }
+
+        .table-view {
+            display: block;
+        }
+
+        .table-view.hidden {
+            display: none;
+        }
+
+        .record-card {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: var(--space-lg);
+            border: 1px solid var(--gray-200);
+            transition: all 0.2s ease;
+        }
+
+        .record-card:hover {
+            box-shadow: var(--shadow-md);
+            transform: translateY(-2px);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: var(--space-md);
+        }
+
+        .card-body {
+            margin-bottom: var(--space-md);
+        }
+
+        .card-footer {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .card-info-row {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: var(--space-sm);
+            font-size: 14px;
+        }
+
+        .card-info-label {
+            color: var(--gray-600);
+            font-weight: 500;
+        }
+
+        .card-info-value {
+            color: var(--gray-900);
+        }
+
+        /* 分页 */
+        .pagination-container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: var(--space-lg);
+            background: white;
+            border-top: 1px solid var(--gray-200);
+        }
+
+        .pagination {
+            display: flex;
+            gap: var(--space-sm);
+        }
+
+        .page-btn {
+            padding: var(--space-sm) var(--space-md);
+            border: 1px solid var(--gray-300);
+            background: white;
+            color: var(--gray-700);
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .page-btn.active {
+            background: var(--primary-500);
+            color: white;
+            border-color: var(--primary-500);
+        }
+
+        .page-btn:hover:not(.active) {
+            background: var(--gray-50);
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 1024px) {
+            .header-content {
+                flex-direction: column;
+                align-items: flex-start;
+                gap: var(--space-md);
+            }
+
+            .header-stats {
+                flex-wrap: wrap;
+                gap: var(--space-md);
+            }
+
+            .filter-grid {
+                flex-wrap: wrap;
+                gap: var(--space-sm);
+            }
+
+            .filter-field,
+            .search-container {
+                min-width: 120px;
+            }
+
+            .filter-field input,
+            .filter-field select {
+                width: 120px;
+            }
+
+            .filter-field.borrower-field input {
+                width: 140px;
+            }
+
+            .search-container {
+                width: 200px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .header-stats {
+                flex-direction: column;
+                align-items: stretch;
+                gap: var(--space-sm);
+            }
+
+            .stat-item {
+                justify-content: flex-start;
+            }
+
+            .filter-grid {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .filter-field,
+            .search-container {
+                width: 100%;
+                min-width: auto;
+            }
+
+            .filter-field input,
+            .filter-field select {
+                width: 100%;
+            }
+
+            .records-table {
+                font-size: 12px;
+            }
+
+            .records-table th,
+            .records-table td {
+                padding: var(--space-sm);
+            }
+
+            .view-controls {
+                flex-direction: column;
+                gap: var(--space-md);
+            }
+
+            .pagination-container {
+                flex-direction: column;
+                gap: var(--space-md);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="p-6 min-h-screen">
+        <!-- 页面头部 -->
+        <div class="page-header">
+            <div class="header-content">
+                <div class="header-info">
+                    <h1>档案借阅管理</h1>
+                    <p>统一管理档案借阅申请、审批流程和归还监控</p>
+                    
+                                    </div>
+
+                <div class="header-actions" style="display: none;">
+                    <button class="btn btn-outline" onclick="exportData()">
+                        <i class="fas fa-download mr-2"></i>导出数据
+                    </button>
+                    <button class="btn btn-primary" onclick="showNewBorrowModal()">
+                        <i class="fas fa-plus mr-2"></i>新建借阅申请
+                    </button>
+                </div>
+
+                <div class="header-stats">
+                    <div class="stat-item">
+                        <div class="stat-icon total">
+                            <i class="fas fa-archive"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-value">28</span>
+                            <div class="stat-label">总借阅量</div>
+                        </div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-icon pending">
+                            <i class="fas fa-clock"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-value">5</span>
+                            <div class="stat-label">待审批</div>
+                        </div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-icon borrowed">
+                            <i class="fas fa-hand-holding"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-value">15</span>
+                            <div class="stat-label">在借档案</div>
+                        </div>
+                    </div>
+                    <div class="stat-item">
+                        <div class="stat-icon overdue">
+                            <i class="fas fa-exclamation-triangle"></i>
+                        </div>
+                        <div class="stat-content">
+                            <span class="stat-value">3</span>
+                            <div class="stat-label">逾期档案</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 筛选面板 -->
+        <div class="filter-panel">
+            <h3 class="filter-title">
+                <i class="fas fa-filter"></i>
+                筛选条件
+            </h3>
+            
+            <div class="filter-grid">
+                <div class="filter-field">
+                    <label>借阅状态</label>
+                    <select id="statusFilter">
+                        <option value="">全部状态</option>
+                        <option value="pending">待审批</option>
+                        <option value="approved">已审批</option>
+                        <option value="borrowed">在借中</option>
+                        <option value="overdue">已逾期</option>
+                        <option value="returned">已归还</option>
+                    </select>
+                </div>
+                
+                <div class="filter-field">
+                    <label>档案分类</label>
+                    <select id="categoryFilter">
+                        <option value="">全部分类</option>
+                        <option value="hr">人事类</option>
+                        <option value="finance">财务类</option>
+                        <option value="meeting">会议类</option>
+                        <option value="contract">合同类</option>
+                        <option value="academic">学术类</option>
+                    </select>
+                </div>
+                
+                <div class="filter-field borrower-field">
+                    <label>借阅人</label>
+                    <input type="text" placeholder="输入借阅人姓名" id="borrowerFilter">
+                </div>
+                
+                <div class="filter-field">
+                    <label>部门</label>
+                    <select id="departmentFilter">
+                        <option value="">全部部门</option>
+                        <option value="人事部">人事部</option>
+                        <option value="财务部">财务部</option>
+                        <option value="学术部">学术部</option>
+                        <option value="行政部">行政部</option>
+                    </select>
+                </div>
+                
+                <div class="search-container">
+                    <input type="text" 
+                           class="search-input" 
+                           placeholder="搜索档案名称、编号..."
+                           id="globalSearch">
+                    <i class="fas fa-search search-icon"></i>
+                </div>
+                
+                <div class="flex gap-2">
+                    <button class="btn btn-sm btn-ghost" onclick="resetFilters()">
+                        <i class="fas fa-redo mr-1"></i>重置
+                    </button>
+                    <button class="btn btn-sm btn-primary" onclick="applyFilters()">
+                        <i class="fas fa-search mr-1"></i>搜索
+                    </button>
+                </div>
+        </div>
+
+        <!-- 视图控制 -->
+        <div class="view-controls">
+            <div class="view-toggle">
+                <button class="view-btn active" onclick="switchView('table')">
+                    <i class="fas fa-table"></i>
+                    表格视图
+                </button>
+                <button class="view-btn" onclick="switchView('card')">
+                    <i class="fas fa-th-large"></i>
+                    卡片视图
+                </button>
+            </div>
+            
+            <div class="flex items-center gap-4">
+                <span class="text-sm text-gray-600">显示 1-10 条，共 28 条记录</span>
+                <select class="border border-gray-300 rounded-md px-3 py-1 text-sm">
+                    <option value="10">每页 10 条</option>
+                    <option value="20">每页 20 条</option>
+                    <option value="50">每页 50 条</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- 批量操作栏 -->
+        <div class="bulk-actions" id="bulkActions">
+            <div class="bulk-info">
+                <i class="fas fa-check-circle text-blue-500"></i>
+                <span>已选择 <strong id="selectedCount">0</strong> 条记录</span>
+            </div>
+            <div class="bulk-buttons">
+                <button class="btn btn-sm btn-success" onclick="bulkAction('approve')">
+                    <i class="fas fa-check mr-2"></i>批量审批
+                </button>
+                <button class="btn btn-sm btn-danger" onclick="bulkAction('reject')">
+                    <i class="fas fa-times mr-2"></i>批量拒绝
+                </button>
+                <button class="btn btn-sm btn-primary" onclick="bulkAction('remind')">
+                    <i class="fas fa-bell mr-2"></i>批量催还
+                </button>
+                <button class="btn btn-sm btn-ghost" onclick="clearSelection()">
+                    <i class="fas fa-times mr-2"></i>取消选择
+                </button>
+            </div>
+        </div>
+
+        <!-- 借阅记录表格 -->
+        <div class="records-container table-view" id="tableView">
+            <table class="records-table">
+                <thead>
+                    <tr>
+                        <th width="40px">
+                            <input type="checkbox" class="rounded" id="selectAll" onchange="toggleSelectAll()">
+                        </th>
+                        <th width="100px" style="cursor: pointer;" onclick="sortTable('status')">
+                            状态 <i class="fas fa-sort text-gray-400"></i>
+                        </th>
+                        <th style="cursor: pointer;" onclick="sortTable('title')">
+                            档案信息 <i class="fas fa-sort text-gray-400"></i>
+                        </th>
+                        <th width="120px" style="cursor: pointer;" onclick="sortTable('borrower')">
+                            借阅人 <i class="fas fa-sort text-gray-400"></i>
+                        </th>
+                        <th width="180px" style="cursor: pointer;" onclick="sortTable('borrowDate')">
+                            日期信息 <i class="fas fa-sort text-gray-400"></i>
+                        </th>
+                        <th width="80px" style="cursor: pointer;" onclick="sortTable('priority')">
+                            优先级 <i class="fas fa-sort text-gray-400"></i>
+                        </th>
+                        <th width="110px">操作</th>
+                    </tr>
+                </thead>
+                <tbody id="recordsTableBody">
+                    <!-- 示例数据行 -->
+                    <tr>
+                        <td><input type="checkbox" class="rounded row-checkbox" onchange="updateSelection()"></td>
+                        <td><span class="status-badge status-overdue">已逾期</span></td>
+                        <td>
+                            <div>
+                                <div class="font-medium text-gray-900">人事档案 - 张三个人档案</div>
+                                <div class="text-sm text-gray-500">RS-2024-056 | 人事类</div>
+                            </div>
+                        </td>
+                        <td>
+                            <div>
+                                <div class="font-medium">张三</div>
+                                <div class="text-sm text-gray-500">人事部</div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="text-sm">
+                                <div>借出: 2024-11-01</div>
+                                <div class="text-red-600">应还: 2024-11-15</div>
+                            </div>
+                        </td>
+                        <td>
+                            <i class="fas fa-exclamation-triangle text-red-500 priority-icon"></i>
+                        </td>
+                        <td>
+                            <div class="action-buttons">
+                                <button class="action-btn success" title="确认归还">
+                                    <i class="fas fa-undo"></i>
+                                </button>
+                                <button class="action-btn danger" title="催还">
+                                    <i class="fas fa-bell"></i>
+                                </button>
+                                <button class="action-btn secondary" title="详情">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    
+                    <tr>
+                        <td><input type="checkbox" class="rounded row-checkbox" onchange="updateSelection()"></td>
+                        <td><span class="status-badge status-pending">待审批</span></td>
+                        <td>
+                            <div>
+                                <div class="font-medium text-gray-900">财务报表 - 2024年第三季度</div>
+                                <div class="text-sm text-gray-500">FN-2024-089 | 财务类</div>
+                            </div>
+                        </td>
+                        <td>
+                            <div>
+                                <div class="font-medium">李四</div>
+                                <div class="text-sm text-gray-500">财务部</div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="text-sm">
+                                <div>申请: 2024-11-25</div>
+                                <div>预计: 2024-12-05</div>
+                            </div>
+                        </td>
+                        <td>
+                            <i class="fas fa-exclamation-circle text-yellow-500 priority-icon"></i>
+                        </td>
+                        <td>
+                            <div class="action-buttons">
+                                <button class="action-btn success" title="批准">
+                                    <i class="fas fa-check"></i>
+                                </button>
+                                <button class="action-btn danger" title="拒绝">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                                <button class="action-btn secondary" title="详情">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    
+                    <tr>
+                        <td><input type="checkbox" class="rounded row-checkbox" onchange="updateSelection()"></td>
+                        <td><span class="status-badge status-borrowed">在借中</span></td>
+                        <td>
+                            <div>
+                                <div class="font-medium text-gray-900">会议纪要 - 2024年学术委员会会议</div>
+                                <div class="text-sm text-gray-500">MT-2024-045 | 会议类</div>
+                            </div>
+                        </td>
+                        <td>
+                            <div>
+                                <div class="font-medium">王五</div>
+                                <div class="text-sm text-gray-500">学术部</div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="text-sm">
+                                <div>借出: 2024-11-20</div>
+                                <div>应还: 2024-12-05</div>
+                            </div>
+                        </td>
+                        <td>
+                            <i class="fas fa-info-circle text-blue-500 priority-icon"></i>
+                        </td>
+                        <td>
+                            <div class="action-buttons">
+                                <button class="action-btn success" title="确认归还">
+                                    <i class="fas fa-undo"></i>
+                                </button>
+                                <button class="action-btn secondary" title="详情">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    
+                    <tr>
+                        <td><input type="checkbox" class="rounded row-checkbox" onchange="updateSelection()"></td>
+                        <td><span class="status-badge status-returned">已归还</span></td>
+                        <td>
+                            <div>
+                                <div class="font-medium text-gray-900">合同文件 - 设备采购合同</div>
+                                <div class="text-sm text-gray-500">CT-2024-023 | 合同类</div>
+                            </div>
+                        </td>
+                        <td>
+                            <div>
+                                <div class="font-medium">赵六</div>
+                                <div class="text-sm text-gray-500">采购部</div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="text-sm">
+                                <div>借出: 2024-11-10</div>
+                                <div>归还: 2024-11-22</div>
+                            </div>
+                        </td>
+                        <td>
+                            <i class="fas fa-info-circle text-green-500 priority-icon"></i>
+                        </td>
+                        <td>
+                            <div class="action-buttons">
+                                <button class="action-btn secondary" title="详情">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    
+                    <tr>
+                        <td><input type="checkbox" class="rounded row-checkbox" onchange="updateSelection()"></td>
+                        <td><span class="status-badge status-approved">已审批</span></td>
+                        <td>
+                            <div>
+                                <div class="font-medium text-gray-900">学术论文 - 2024年研究成果汇编</div>
+                                <div class="text-sm text-gray-500">AC-2024-078 | 学术类</div>
+                            </div>
+                        </td>
+                        <td>
+                            <div>
+                                <div class="font-medium">孙七</div>
+                                <div class="text-sm text-gray-500">学术部</div>
+                            </div>
+                        </td>
+                        <td>
+                            <div class="text-sm">
+                                <div>审批: 2024-11-26</div>
+                                <div>待领取: 待安排</div>
+                            </div>
+                        </td>
+                        <td>
+                            <i class="fas fa-info-circle text-green-500 priority-icon"></i>
+                        </td>
+                        <td>
+                            <div class="action-buttons">
+                                <button class="action-btn primary" title="安排借出">
+                                    <i class="fas fa-hand-holding"></i>
+                                </button>
+                                <button class="action-btn secondary" title="详情">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+            
+            <!-- 分页 -->
+            <div class="pagination-container">
+                <div class="text-sm text-gray-600">
+                    显示 1-5 条，共 28 条记录
+                </div>
+                
+                <div class="pagination">
+                    <button class="page-btn" disabled>
+                        <i class="fas fa-chevron-left"></i>
+                    </button>
+                    <button class="page-btn active">1</button>
+                    <button class="page-btn">2</button>
+                    <button class="page-btn">3</button>
+                    <button class="page-btn">...</button>
+                    <button class="page-btn">6</button>
+                    <button class="page-btn">
+                        <i class="fas fa-chevron-right"></i>
+                    </button>
+                </div>
+                
+                <div class="flex items-center gap-2">
+                    <span class="text-sm text-gray-600">跳转到:</span>
+                    <input type="number" min="1" max="6" class="w-16 px-2 py-1 border border-gray-300 rounded text-center text-sm">
+                    <button class="btn btn-sm btn-ghost" onclick="jumpToPage()">确定</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 卡片视图 -->
+        <div class="card-view" id="cardView">
+            <div class="record-card">
+                <div class="card-header">
+                    <div>
+                        <input type="checkbox" class="rounded row-checkbox mr-3" onchange="updateSelection()">
+                        <span class="status-badge status-overdue">已逾期</span>
+                    </div>
+                    <i class="fas fa-exclamation-triangle text-red-500"></i>
+                </div>
+                <div class="card-body">
+                    <h4 class="font-semibold text-gray-900 mb-3">人事档案 - 张三个人档案</h4>
+                    <div class="card-info-row">
+                        <span class="card-info-label">档案编号:</span>
+                        <span class="card-info-value">RS-2024-056</span>
+                    </div>
+                    <div class="card-info-row">
+                        <span class="card-info-label">分类:</span>
+                        <span class="card-info-value">人事类</span>
+                    </div>
+                    <div class="card-info-row">
+                        <span class="card-info-label">借阅人:</span>
+                        <span class="card-info-value">张三 - 人事部</span>
+                    </div>
+                    <div class="card-info-row">
+                        <span class="card-info-label">借出日期:</span>
+                        <span class="card-info-value">2024-11-01</span>
+                    </div>
+                    <div class="card-info-row">
+                        <span class="card-info-label">应还日期:</span>
+                        <span class="card-info-value text-red-600">2024-11-15</span>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <div class="text-sm text-gray-500">逾期 10 天</div>
+                    <div>
+                        <button class="action-btn success mr-2" title="确认归还">
+                            <i class="fas fa-undo"></i>
+                        </button>
+                        <button class="action-btn danger mr-2" title="催还">
+                            <i class="fas fa-bell"></i>
+                        </button>
+                        <button class="action-btn secondary" title="详情">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="record-card">
+                <div class="card-header">
+                    <div>
+                        <input type="checkbox" class="rounded row-checkbox mr-3" onchange="updateSelection()">
+                        <span class="status-badge status-pending">待审批</span>
+                    </div>
+                    <i class="fas fa-exclamation-circle text-yellow-500"></i>
+                </div>
+                <div class="card-body">
+                    <h4 class="font-semibold text-gray-900 mb-3">财务报表 - 2024年第三季度</h4>
+                    <div class="card-info-row">
+                        <span class="card-info-label">档案编号:</span>
+                        <span class="card-info-value">FN-2024-089</span>
+                    </div>
+                    <div class="card-info-row">
+                        <span class="card-info-label">分类:</span>
+                        <span class="card-info-value">财务类</span>
+                    </div>
+                    <div class="card-info-row">
+                        <span class="card-info-label">借阅人:</span>
+                        <span class="card-info-value">李四 - 财务部</span>
+                    </div>
+                    <div class="card-info-row">
+                        <span class="card-info-label">申请日期:</span>
+                        <span class="card-info-value">2024-11-25</span>
+                    </div>
+                    <div class="card-info-row">
+                        <span class="card-info-label">预计借出:</span>
+                        <span class="card-info-value">2024-12-05</span>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <div class="text-sm text-gray-500">等待审批中</div>
+                    <div>
+                        <button class="action-btn success mr-2" title="批准">
+                            <i class="fas fa-check"></i>
+                        </button>
+                        <button class="action-btn danger mr-2" title="拒绝">
+                            <i class="fas fa-times"></i>
+                        </button>
+                        <button class="action-btn secondary" title="详情">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="record-card">
+                <div class="card-header">
+                    <div>
+                        <input type="checkbox" class="rounded row-checkbox mr-3" onchange="updateSelection()">
+                        <span class="status-badge status-borrowed">在借中</span>
+                    </div>
+                    <i class="fas fa-info-circle text-blue-500"></i>
+                </div>
+                <div class="card-body">
+                    <h4 class="font-semibold text-gray-900 mb-3">会议纪要 - 2024年学术委员会会议</h4>
+                    <div class="card-info-row">
+                        <span class="card-info-label">档案编号:</span>
+                        <span class="card-info-value">MT-2024-045</span>
+                    </div>
+                    <div class="card-info-row">
+                        <span class="card-info-label">分类:</span>
+                        <span class="card-info-value">会议类</span>
+                    </div>
+                    <div class="card-info-row">
+                        <span class="card-info-label">借阅人:</span>
+                        <span class="card-info-value">王五 - 学术部</span>
+                    </div>
+                    <div class="card-info-row">
+                        <span class="card-info-label">借出日期:</span>
+                        <span class="card-info-value">2024-11-20</span>
+                    </div>
+                    <div class="card-info-row">
+                        <span class="card-info-label">应还日期:</span>
+                        <span class="card-info-value">2024-12-05</span>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <div class="text-sm text-gray-500">还有 5 天到期</div>
+                    <div>
+                        <button class="action-btn success mr-2" title="确认归还">
+                            <i class="fas fa-undo"></i>
+                        </button>
+                        <button class="action-btn secondary" title="详情">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="record-card">
+                <div class="card-header">
+                    <div>
+                        <input type="checkbox" class="rounded row-checkbox mr-3" onchange="updateSelection()">
+                        <span class="status-badge status-returned">已归还</span>
+                    </div>
+                    <i class="fas fa-info-circle text-green-500"></i>
+                </div>
+                <div class="card-body">
+                    <h4 class="font-semibold text-gray-900 mb-3">合同文件 - 设备采购合同</h4>
+                    <div class="card-info-row">
+                        <span class="card-info-label">档案编号:</span>
+                        <span class="card-info-value">CT-2024-023</span>
+                    </div>
+                    <div class="card-info-row">
+                        <span class="card-info-label">分类:</span>
+                        <span class="card-info-value">合同类</span>
+                    </div>
+                    <div class="card-info-row">
+                        <span class="card-info-label">借阅人:</span>
+                        <span class="card-info-value">赵六 - 采购部</span>
+                    </div>
+                    <div class="card-info-row">
+                        <span class="card-info-label">借出日期:</span>
+                        <span class="card-info-value">2024-11-10</span>
+                    </div>
+                    <div class="card-info-row">
+                        <span class="card-info-label">归还日期:</span>
+                        <span class="card-info-value">2024-11-22</span>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <div class="text-sm text-gray-500">已按时归还</div>
+                    <div>
+                        <button class="action-btn secondary" title="详情">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="record-card">
+                <div class="card-header">
+                    <div>
+                        <input type="checkbox" class="rounded row-checkbox mr-3" onchange="updateSelection()">
+                        <span class="status-badge status-approved">已审批</span>
+                    </div>
+                    <i class="fas fa-info-circle text-green-500"></i>
+                </div>
+                <div class="card-body">
+                    <h4 class="font-semibold text-gray-900 mb-3">学术论文 - 2024年研究成果汇编</h4>
+                    <div class="card-info-row">
+                        <span class="card-info-label">档案编号:</span>
+                        <span class="card-info-value">AC-2024-078</span>
+                    </div>
+                    <div class="card-info-row">
+                        <span class="card-info-label">分类:</span>
+                        <span class="card-info-value">学术类</span>
+                    </div>
+                    <div class="card-info-row">
+                        <span class="card-info-label">借阅人:</span>
+                        <span class="card-info-value">孙七 - 学术部</span>
+                    </div>
+                    <div class="card-info-row">
+                        <span class="card-info-label">审批日期:</span>
+                        <span class="card-info-value">2024-11-26</span>
+                    </div>
+                    <div class="card-info-row">
+                        <span class="card-info-label">状态:</span>
+                        <span class="card-info-value">待安排领取</span>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <div class="text-sm text-gray-500">等待安排借出</div>
+                    <div>
+                        <button class="action-btn primary mr-2" title="安排借出">
+                            <i class="fas fa-hand-holding"></i>
+                        </button>
+                        <button class="action-btn secondary" title="详情">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 全局变量
+        let selectedRows = new Set();
+        let currentPage = 1;
+        let totalPages = 6;
+        let currentView = 'table';
+        let allRecords = [];
+        let filteredRecords = [];
+
+        // 初始化示例数据
+        const sampleData = [
+            {
+                id: 1, status: 'overdue', title: '人事档案 - 张三个人档案', code: 'RS-2024-056', 
+                category: '人事类', borrower: '张三', department: '人事部', 
+                borrowDate: '2024-11-01', dueDate: '2024-11-15', priority: 'high',
+                statusText: '已逾期', priorityIcon: 'fas fa-exclamation-triangle text-red-500'
+            },
+            {
+                id: 2, status: 'pending', title: '财务报表 - 2024年第三季度', code: 'FN-2024-089',
+                category: '财务类', borrower: '李四', department: '财务部',
+                borrowDate: '2024-11-25', dueDate: '2024-12-05', priority: 'medium',
+                statusText: '待审批', priorityIcon: 'fas fa-exclamation-circle text-yellow-500'
+            },
+            {
+                id: 3, status: 'borrowed', title: '会议纪要 - 2024年学术委员会会议', code: 'MT-2024-045',
+                category: '会议类', borrower: '王五', department: '学术部',
+                borrowDate: '2024-11-20', dueDate: '2024-12-05', priority: 'low',
+                statusText: '在借中', priorityIcon: 'fas fa-info-circle text-blue-500'
+            },
+            {
+                id: 4, status: 'returned', title: '合同文件 - 设备采购合同', code: 'CT-2024-023',
+                category: '合同类', borrower: '赵六', department: '采购部',
+                borrowDate: '2024-11-10', dueDate: '2024-11-22', priority: 'low',
+                statusText: '已归还', priorityIcon: 'fas fa-info-circle text-green-500'
+            },
+            {
+                id: 5, status: 'approved', title: '学术论文 - 2024年研究成果汇编', code: 'AC-2024-078',
+                category: '学术类', borrower: '孙七', department: '学术部',
+                borrowDate: '2024-11-26', dueDate: '', priority: 'low',
+                statusText: '已审批', priorityIcon: 'fas fa-info-circle text-green-500'
+            },
+            {
+                id: 6, status: 'overdue', title: '人事档案 - 李明职业履历', code: 'RS-2024-067',
+                category: '人事类', borrower: '陈八', department: '人事部',
+                borrowDate: '2024-10-28', dueDate: '2024-11-12', priority: 'high',
+                statusText: '已逾期', priorityIcon: 'fas fa-exclamation-triangle text-red-500'
+            },
+            {
+                id: 7, status: 'pending', title: '财务审计报告 - 2024年内部审计', code: 'FN-2024-092',
+                category: '财务类', borrower: '周九', department: '财务部',
+                borrowDate: '2024-11-27', dueDate: '', priority: 'high',
+                statusText: '待审批', priorityIcon: 'fas fa-exclamation-triangle text-red-500'
+            },
+            {
+                id: 8, status: 'borrowed', title: '会议纪要 - 董事会决议文件', code: 'MT-2024-051',
+                category: '会议类', borrower: '吴十', department: '行政部',
+                borrowDate: '2024-11-22', dueDate: '2024-12-07', priority: 'medium',
+                statusText: '在借中', priorityIcon: 'fas fa-exclamation-circle text-yellow-500'
+            },
+            {
+                id: 9, status: 'returned', title: '合同文件 - 办公用品采购协议', code: 'CT-2024-031',
+                category: '合同类', borrower: '郑十一', department: '采购部',
+                borrowDate: '2024-11-05', dueDate: '2024-11-20', priority: 'low',
+                statusText: '已归还', priorityIcon: 'fas fa-info-circle text-green-500'
+            },
+            {
+                id: 10, status: 'pending', title: '学术论文 - 医学研究项目申请书', code: 'AC-2024-084',
+                category: '学术类', borrower: '王十二', department: '学术部',
+                borrowDate: '2024-11-28', dueDate: '', priority: 'medium',
+                statusText: '待审批', priorityIcon: 'fas fa-exclamation-circle text-yellow-500'
+            },
+            {
+                id: 11, status: 'borrowed', title: '人事档案 - 培训记录汇总', code: 'RS-2024-071',
+                category: '人事类', borrower: '冯十三', department: '人事部',
+                borrowDate: '2024-11-18', dueDate: '2024-12-03', priority: 'low',
+                statusText: '在借中', priorityIcon: 'fas fa-info-circle text-blue-500'
+            },
+            {
+                id: 12, status: 'returned', title: '财务报表 - 月度收支明细', code: 'FN-2024-096',
+                category: '财务类', borrower: '陈十四', department: '财务部',
+                borrowDate: '2024-11-12', dueDate: '2024-11-27', priority: 'medium',
+                statusText: '已归还', priorityIcon: 'fas fa-info-circle text-green-500'
+            },
+            {
+                id: 13, status: 'overdue', title: '会议纪要 - 医疗设备委员会记录', code: 'MT-2024-048',
+                category: '会议类', borrower: '褚十五', department: '学术部',
+                borrowDate: '2024-10-30', dueDate: '2024-11-14', priority: 'medium',
+                statusText: '已逾期', priorityIcon: 'fas fa-exclamation-circle text-yellow-500'
+            },
+            {
+                id: 14, status: 'approved', title: '合同文件 - 医疗器械维护合同', code: 'CT-2024-037',
+                category: '合同类', borrower: '卫十六', department: '行政部',
+                borrowDate: '2024-11-26', dueDate: '', priority: 'high',
+                statusText: '已审批', priorityIcon: 'fas fa-exclamation-triangle text-red-500'
+            },
+            {
+                id: 15, status: 'pending', title: '学术论文 - 临床试验数据分析', code: 'AC-2024-087',
+                category: '学术类', borrower: '蒋十七', department: '学术部',
+                borrowDate: '2024-11-29', dueDate: '', priority: 'low',
+                statusText: '待审批', priorityIcon: 'fas fa-info-circle text-blue-500'
+            }
+        ];
+
+        // 视图切换功能
+        function switchView(viewType) {
+            const buttons = document.querySelectorAll('.view-btn');
+            const tableView = document.getElementById('tableView');
+            const cardView = document.getElementById('cardView');
+            
+            // 更新按钮状态
+            buttons.forEach(btn => btn.classList.remove('active'));
+            event.target.closest('.view-btn').classList.add('active');
+            
+            // 切换视图显示
+            if (viewType === 'table') {
+                tableView.style.display = 'block';
+                cardView.classList.remove('active');
+                cardView.style.display = 'none';
+            } else {
+                tableView.style.display = 'none';
+                cardView.classList.add('active');
+                cardView.style.display = 'grid';
+            }
+            
+            currentView = viewType;
+            console.log('切换到' + (viewType === 'table' ? '表格' : '卡片') + '视图');
+        }
+
+        // 全选/取消全选功能
+        function toggleSelectAll() {
+            const selectAllCheckbox = document.getElementById('selectAll');
+            const rowCheckboxes = document.querySelectorAll('.row-checkbox');
+            const isChecked = selectAllCheckbox.checked;
+            
+            rowCheckboxes.forEach(checkbox => {
+                checkbox.checked = isChecked;
+                const row = checkbox.closest('tr') || checkbox.closest('.record-card');
+                if (row) {
+                    const rowId = Array.from(rowCheckboxes).indexOf(checkbox);
+                    if (isChecked) {
+                        selectedRows.add(rowId);
+                    } else {
+                        selectedRows.delete(rowId);
+                    }
+                }
+            });
+            
+            updateBulkActions();
+        }
+
+        // 更新选择状态
+        function updateSelection() {
+            const selectAllCheckbox = document.getElementById('selectAll');
+            const rowCheckboxes = document.querySelectorAll('.row-checkbox');
+            const checkedBoxes = document.querySelectorAll('.row-checkbox:checked');
+            
+            // 更新全选复选框状态
+            if (checkedBoxes.length === 0) {
+                selectAllCheckbox.indeterminate = false;
+                selectAllCheckbox.checked = false;
+            } else if (checkedBoxes.length === rowCheckboxes.length) {
+                selectAllCheckbox.indeterminate = false;
+                selectAllCheckbox.checked = true;
+            } else {
+                selectAllCheckbox.indeterminate = true;
+                selectAllCheckbox.checked = false;
+            }
+            
+            // 更新selectedRows集合
+            selectedRows.clear();
+            checkedBoxes.forEach(checkbox => {
+                const rowId = Array.from(rowCheckboxes).indexOf(checkbox);
+                selectedRows.add(rowId);
+            });
+            
+            updateBulkActions();
+        }
+
+        // 更新批量操作栏显示
+        function updateBulkActions() {
+            const bulkActions = document.getElementById('bulkActions');
+            const selectedCount = document.getElementById('selectedCount');
+            
+            selectedCount.textContent = selectedRows.size;
+            
+            if (selectedRows.size > 0) {
+                bulkActions.classList.add('show');
+            } else {
+                bulkActions.classList.remove('show');
+            }
+        }
+
+        // 批量操作处理
+        function bulkAction(action) {
+            const selectedCount = selectedRows.size;
+            if (selectedCount === 0) {
+                showMessage('请先选择要操作的记录', 'warning');
+                return;
+            }
+            
+            let actionText = '';
+            let canPerform = true;
+            const selectedRecords = Array.from(selectedRows).map(index => {
+                const checkboxes = document.querySelectorAll('.row-checkbox');
+                const recordId = parseInt(checkboxes[index].getAttribute('data-id'));
+                return allRecords.find(r => r.id === recordId);
+            }).filter(r => r);
+            
+            switch (action) {
+                case 'approve':
+                    actionText = '批准';
+                    canPerform = selectedRecords.every(r => r.status === 'pending');
+                    break;
+                case 'reject':
+                    actionText = '拒绝';
+                    canPerform = selectedRecords.every(r => r.status === 'pending');
+                    break;
+                case 'remind':
+                    actionText = '催还';
+                    canPerform = selectedRecords.every(r => r.status === 'borrowed' || r.status === 'overdue');
+                    break;
+                default:
+                    actionText = '操作';
+            }
+            
+            if (!canPerform) {
+                showMessage(`所选记录不符合${actionText}操作的条件`, 'warning');
+                return;
+            }
+            
+            if (confirm(`确定要${actionText}选中的 ${selectedCount} 条记录吗？`)) {
+                selectedRecords.forEach(record => {
+                    switch(action) {
+                        case 'approve':
+                            record.status = 'approved';
+                            record.statusText = '已审批';
+                            break;
+                        case 'reject':
+                            record.status = 'rejected';
+                            record.statusText = '已拒绝';
+                            break;
+                        case 'remind':
+                            // 催还不改变状态，只是发送通知
+                            break;
+                    }
+                });
+                
+                updateDisplay();
+                updateStats();
+                clearSelection();
+                showMessage(`批量${actionText}操作完成！`, 'success');
+            }
+        }
+
+        // 清除选择
+        function clearSelection() {
+            const selectAllCheckbox = document.getElementById('selectAll');
+            const rowCheckboxes = document.querySelectorAll('.row-checkbox');
+            
+            selectAllCheckbox.checked = false;
+            selectAllCheckbox.indeterminate = false;
+            
+            rowCheckboxes.forEach(checkbox => {
+                checkbox.checked = false;
+            });
+            
+            selectedRows.clear();
+            updateBulkActions();
+        }
+
+        // 筛选功能
+        function resetFilters() {
+            document.getElementById('statusFilter').value = '';
+            document.getElementById('categoryFilter').value = '';
+            document.getElementById('borrowerFilter').value = '';
+            document.getElementById('departmentFilter').value = '';
+            document.getElementById('globalSearch').value = '';
+            
+            // 重置数据并刷新显示
+            filteredRecords = [...allRecords];
+            currentPage = 1;
+            updateDisplay();
+            updateStats();
+            
+            showMessage('筛选条件已重置', 'info');
+        }
+
+        function applyFilters() {
+            const filters = {
+                status: document.getElementById('statusFilter').value,
+                category: document.getElementById('categoryFilter').value,
+                borrower: document.getElementById('borrowerFilter').value,
+                department: document.getElementById('departmentFilter').value,
+                search: document.getElementById('globalSearch').value
+            };
+            
+            // 应用筛选逻辑
+            filteredRecords = allRecords.filter(record => {
+                if (filters.status && record.status !== filters.status) return false;
+                if (filters.category && !record.category.includes(filters.category)) return false;
+                if (filters.borrower && !record.borrower.includes(filters.borrower)) return false;
+                if (filters.department && record.department !== filters.department) return false;
+                if (filters.search) {
+                    const searchTerm = filters.search.toLowerCase();
+                    return record.title.toLowerCase().includes(searchTerm) ||
+                           record.code.toLowerCase().includes(searchTerm) ||
+                           record.borrower.toLowerCase().includes(searchTerm);
+                }
+                return true;
+            });
+            
+            currentPage = 1;
+            updateDisplay();
+            updateStats();
+            
+            showMessage(`找到 ${filteredRecords.length} 条匹配记录`, 'success');
+        }
+
+        // 单个操作功能
+        function performAction(action, recordId) {
+            const record = allRecords.find(r => r.id === recordId);
+            if (!record) return;
+            
+            switch(action) {
+                case 'approve':
+                    if (confirm(`确定要批准 "${record.title}" 的借阅申请吗？`)) {
+                        record.status = 'approved';
+                        record.statusText = '已审批';
+                        showMessage('借阅申请已批准', 'success');
+                        updateDisplay();
+                        updateStats();
+                    }
+                    break;
+                case 'reject':
+                    if (confirm(`确定要拒绝 "${record.title}" 的借阅申请吗？`)) {
+                        record.status = 'rejected';
+                        record.statusText = '已拒绝';
+                        showMessage('借阅申请已拒绝', 'warning');
+                        updateDisplay();
+                        updateStats();
+                    }
+                    break;
+                case 'return':
+                    if (confirm(`确定要确认 "${record.title}" 已归还吗？`)) {
+                        record.status = 'returned';
+                        record.statusText = '已归还';
+                        record.dueDate = new Date().toISOString().split('T')[0];
+                        showMessage('档案归还已确认', 'success');
+                        updateDisplay();
+                        updateStats();
+                    }
+                    break;
+                case 'remind':
+                    showMessage(`已向 ${record.borrower} 发送催还通知`, 'info');
+                    break;
+                case 'arrange':
+                    if (confirm(`确定要安排 "${record.title}" 的借出吗？`)) {
+                        record.status = 'borrowed';
+                        record.statusText = '在借中';
+                        record.borrowDate = new Date().toISOString().split('T')[0];
+                        const futureDate = new Date();
+                        futureDate.setDate(futureDate.getDate() + 15);
+                        record.dueDate = futureDate.toISOString().split('T')[0];
+                        showMessage('借出安排已完成', 'success');
+                        updateDisplay();
+                        updateStats();
+                    }
+                    break;
+                case 'detail':
+                    showRecordDetail(record);
+                    break;
+            }
+        }
+
+        // 显示记录详情
+        function showRecordDetail(record) {
+            const modal = document.createElement('div');
+            modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
+            modal.innerHTML = `
+                <div class="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-semibold">档案详情</h3>
+                        <button onclick="this.closest('.fixed').remove()" class="text-gray-400 hover:text-gray-600">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <div class="space-y-3">
+                        <div><strong>档案名称：</strong>${record.title}</div>
+                        <div><strong>档案编号：</strong>${record.code}</div>
+                        <div><strong>分类：</strong>${record.category}</div>
+                        <div><strong>借阅人：</strong>${record.borrower}</div>
+                        <div><strong>部门：</strong>${record.department}</div>
+                        <div><strong>状态：</strong><span class="status-badge status-${record.status}">${record.statusText}</span></div>
+                        <div><strong>借出日期：</strong>${record.borrowDate || '未借出'}</div>
+                        <div><strong>应还日期：</strong>${record.dueDate || '无'}</div>
+                    </div>
+                    <div class="mt-6 flex justify-end">
+                        <button onclick="this.closest('.fixed').remove()" class="btn btn-primary">关闭</button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+
+        // 消息提示功能
+        function showMessage(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = `fixed top-4 right-4 z-50 px-4 py-2 rounded-lg text-white ${
+                type === 'success' ? 'bg-green-500' :
+                type === 'warning' ? 'bg-yellow-500' :
+                type === 'error' ? 'bg-red-500' : 'bg-blue-500'
+            }`;
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            
+            setTimeout(() => {
+                toast.remove();
+            }, 3000);
+        }
+
+        // 更新统计数据
+        function updateStats() {
+            const stats = {
+                total: allRecords.length,
+                pending: allRecords.filter(r => r.status === 'pending').length,
+                borrowed: allRecords.filter(r => r.status === 'borrowed').length,
+                overdue: allRecords.filter(r => r.status === 'overdue').length
+            };
+            
+            document.querySelector('.stat-value:nth-of-type(1)').textContent = stats.total;
+            document.querySelector('.stat-item:nth-child(2) .stat-value').textContent = stats.pending;
+            document.querySelector('.stat-item:nth-child(3) .stat-value').textContent = stats.borrowed;
+            document.querySelector('.stat-item:nth-child(4) .stat-value').textContent = stats.overdue;
+        }
+
+        // 更新显示内容
+        function updateDisplay() {
+            if (currentView === 'table') {
+                updateTableView();
+            } else {
+                updateCardView();
+            }
+            updatePagination();
+        }
+
+        // 更新表格视图
+        function updateTableView() {
+            const tbody = document.getElementById('recordsTableBody');
+            const startIndex = (currentPage - 1) * 5;
+            const endIndex = startIndex + 5;
+            const pageRecords = filteredRecords.slice(startIndex, endIndex);
+            
+            tbody.innerHTML = pageRecords.map(record => `
+                <tr>
+                    <td><input type="checkbox" class="rounded row-checkbox" data-id="${record.id}" onchange="updateSelection()"></td>
+                    <td><span class="status-badge status-${record.status}">${record.statusText}</span></td>
+                    <td>
+                        <div>
+                            <div class="font-medium text-gray-900">${record.title}</div>
+                            <div class="text-sm text-gray-500">${record.code} | ${record.category}</div>
+                        </div>
+                    </td>
+                    <td>
+                        <div>
+                            <div class="font-medium">${record.borrower}</div>
+                            <div class="text-sm text-gray-500">${record.department}</div>
+                        </div>
+                    </td>
+                    <td>
+                        <div class="text-sm">
+                            <div>${record.borrowDate ? '借出: ' + record.borrowDate : '申请: ' + record.borrowDate}</div>
+                            <div${record.status === 'overdue' ? ' class="text-red-600"' : ''}>${record.dueDate ? '应还: ' + record.dueDate : '待安排'}</div>
+                        </div>
+                    </td>
+                    <td><i class="${record.priorityIcon} priority-icon"></i></td>
+                    <td>
+                        <div class="action-buttons">
+                            ${getActionButtons(record)}
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        // 获取操作按钮
+        function getActionButtons(record) {
+            switch(record.status) {
+                case 'pending':
+                    return `
+                        <button class="action-btn success" title="批准" onclick="performAction('approve', ${record.id})">
+                            <i class="fas fa-check"></i>
+                        </button>
+                        <button class="action-btn danger" title="拒绝" onclick="performAction('reject', ${record.id})">
+                            <i class="fas fa-times"></i>
+                        </button>
+                        <button class="action-btn secondary" title="详情" onclick="performAction('detail', ${record.id})">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    `;
+                case 'approved':
+                    return `
+                        <button class="action-btn primary" title="安排借出" onclick="performAction('arrange', ${record.id})">
+                            <i class="fas fa-hand-holding"></i>
+                        </button>
+                        <button class="action-btn secondary" title="详情" onclick="performAction('detail', ${record.id})">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    `;
+                case 'borrowed':
+                case 'overdue':
+                    return `
+                        <button class="action-btn success" title="确认归还" onclick="performAction('return', ${record.id})">
+                            <i class="fas fa-undo"></i>
+                        </button>
+                        <button class="action-btn danger" title="催还" onclick="performAction('remind', ${record.id})">
+                            <i class="fas fa-bell"></i>
+                        </button>
+                        <button class="action-btn secondary" title="详情" onclick="performAction('detail', ${record.id})">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    `;
+                default:
+                    return `
+                        <button class="action-btn secondary" title="详情" onclick="performAction('detail', ${record.id})">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                    `;
+            }
+        }
+
+        // 更新卡片视图
+        function updateCardView() {
+            const cardContainer = document.getElementById('cardView');
+            const startIndex = (currentPage - 1) * 5;
+            const endIndex = startIndex + 5;
+            const pageRecords = filteredRecords.slice(startIndex, endIndex);
+            
+            cardContainer.innerHTML = pageRecords.map(record => `
+                <div class="record-card">
+                    <div class="card-header">
+                        <div>
+                            <input type="checkbox" class="rounded row-checkbox mr-3" data-id="${record.id}" onchange="updateSelection()">
+                            <span class="status-badge status-${record.status}">${record.statusText}</span>
+                        </div>
+                        <i class="${record.priorityIcon}"></i>
+                    </div>
+                    <div class="card-body">
+                        <h4 class="font-semibold text-gray-900 mb-3">${record.title}</h4>
+                        <div class="card-info-row">
+                            <span class="card-info-label">档案编号:</span>
+                            <span class="card-info-value">${record.code}</span>
+                        </div>
+                        <div class="card-info-row">
+                            <span class="card-info-label">分类:</span>
+                            <span class="card-info-value">${record.category}</span>
+                        </div>
+                        <div class="card-info-row">
+                            <span class="card-info-label">借阅人:</span>
+                            <span class="card-info-value">${record.borrower} - ${record.department}</span>
+                        </div>
+                        <div class="card-info-row">
+                            <span class="card-info-label">借出日期:</span>
+                            <span class="card-info-value">${record.borrowDate || '未借出'}</span>
+                        </div>
+                        <div class="card-info-row">
+                            <span class="card-info-label">应还日期:</span>
+                            <span class="card-info-value${record.status === 'overdue' ? ' text-red-600' : ''}">${record.dueDate || '无'}</span>
+                        </div>
+                    </div>
+                    <div class="card-footer">
+                        <div class="text-sm text-gray-500">${getStatusDescription(record)}</div>
+                        <div>
+                            ${getActionButtons(record)}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 获取状态描述
+        function getStatusDescription(record) {
+            switch(record.status) {
+                case 'overdue': return '已逾期';
+                case 'pending': return '等待审批中';
+                case 'borrowed': return '在借中';
+                case 'returned': return '已按时归还';
+                case 'approved': return '等待安排借出';
+                default: return '未知状态';
+            }
+        }
+
+        // 更新分页
+        function updatePagination() {
+            totalPages = Math.ceil(filteredRecords.length / 5) || 1;
+            const pagination = document.querySelector('.pagination');
+            const pageInfo = document.querySelector('.pagination-container .text-sm');
+            
+            // 更新页面信息
+            const start = (currentPage - 1) * 5 + 1;
+            const end = Math.min(currentPage * 5, filteredRecords.length);
+            pageInfo.textContent = `显示 ${start}-${end} 条，共 ${filteredRecords.length} 条记录`;
+            
+            // 生成分页按钮
+            let paginationHTML = `
+                <button class="page-btn" ${currentPage === 1 ? 'disabled' : ''} onclick="goToPage(${currentPage - 1})">
+                    <i class="fas fa-chevron-left"></i>
+                </button>
+            `;
+            
+            for (let i = 1; i <= Math.min(totalPages, 5); i++) {
+                paginationHTML += `
+                    <button class="page-btn ${i === currentPage ? 'active' : ''}" onclick="goToPage(${i})">${i}</button>
+                `;
+            }
+            
+            if (totalPages > 5) {
+                paginationHTML += `<button class="page-btn">...</button>`;
+                paginationHTML += `<button class="page-btn" onclick="goToPage(${totalPages})">${totalPages}</button>`;
+            }
+            
+            paginationHTML += `
+                <button class="page-btn" ${currentPage === totalPages ? 'disabled' : ''} onclick="goToPage(${currentPage + 1})">
+                    <i class="fas fa-chevron-right"></i>
+                </button>
+            `;
+            
+            pagination.innerHTML = paginationHTML;
+        }
+
+        // 跳转页面
+        function goToPage(page) {
+            if (page < 1 || page > totalPages) return;
+            currentPage = page;
+            updateDisplay();
+        }
+
+        // 页面跳转功能
+        function jumpToPage() {
+            const input = document.querySelector('input[type="number"]');
+            const page = parseInt(input.value);
+            if (page && page >= 1 && page <= totalPages) {
+                goToPage(page);
+            } else {
+                showMessage('请输入有效的页码', 'warning');
+            }
+        }
+
+        // 导出数据功能
+        function exportData() {
+            const csvContent = "data:text/csv;charset=utf-8,档案名称,档案编号,分类,借阅人,部门,状态,借出日期,应还日期\n" + 
+                filteredRecords.map(record => 
+                    `"${record.title}","${record.code}","${record.category}","${record.borrower}","${record.department}","${record.statusText}","${record.borrowDate || ''}","${record.dueDate || ''}"`
+                ).join("\n");
+            
+            const encodedUri = encodeURI(csvContent);
+            const link = document.createElement("a");
+            link.setAttribute("href", encodedUri);
+            link.setAttribute("download", `档案借阅记录_${new Date().toISOString().split('T')[0]}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            
+            showMessage('数据导出成功', 'success');
+        }
+
+        // 新建借阅申请
+        function showNewBorrowModal() {
+            const modal = document.createElement('div');
+            modal.className = 'fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50';
+            modal.innerHTML = `
+                <div class="bg-white rounded-lg p-6 max-w-lg w-full mx-4">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-semibold">新建借阅申请</h3>
+                        <button onclick="this.closest('.fixed').remove()" class="text-gray-400 hover:text-gray-600">
+                            <i class="fas fa-times"></i>
+                        </button>
+                    </div>
+                    <form id="newBorrowForm" class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">档案名称</label>
+                            <input type="text" id="newTitle" class="w-full px-3 py-2 border border-gray-300 rounded-md" required>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">档案编号</label>
+                            <input type="text" id="newCode" class="w-full px-3 py-2 border border-gray-300 rounded-md" required>
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">分类</label>
+                                <select id="newCategory" class="w-full px-3 py-2 border border-gray-300 rounded-md" required>
+                                    <option value="">请选择</option>
+                                    <option value="人事类">人事类</option>
+                                    <option value="财务类">财务类</option>
+                                    <option value="会议类">会议类</option>
+                                    <option value="合同类">合同类</option>
+                                    <option value="学术类">学术类</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">优先级</label>
+                                <select id="newPriority" class="w-full px-3 py-2 border border-gray-300 rounded-md" required>
+                                    <option value="">请选择</option>
+                                    <option value="low">低</option>
+                                    <option value="medium">中</option>
+                                    <option value="high">高</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">借阅人</label>
+                                <input type="text" id="newBorrower" class="w-full px-3 py-2 border border-gray-300 rounded-md" required>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">部门</label>
+                                <select id="newDepartment" class="w-full px-3 py-2 border border-gray-300 rounded-md" required>
+                                    <option value="">请选择</option>
+                                    <option value="人事部">人事部</option>
+                                    <option value="财务部">财务部</option>
+                                    <option value="学术部">学术部</option>
+                                    <option value="行政部">行政部</option>
+                                    <option value="采购部">采购部</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">借阅理由</label>
+                            <textarea id="newReason" class="w-full px-3 py-2 border border-gray-300 rounded-md" rows="3" placeholder="请简述借阅理由..."></textarea>
+                        </div>
+                    </form>
+                    <div class="mt-6 flex justify-end gap-3">
+                        <button onclick="this.closest('.fixed').remove()" class="btn btn-ghost">取消</button>
+                        <button onclick="submitNewBorrow()" class="btn btn-primary">提交申请</button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+
+        // 提交新借阅申请
+        function submitNewBorrow() {
+            const form = document.getElementById('newBorrowForm');
+            const formData = new FormData(form);
+            
+            const title = document.getElementById('newTitle').value;
+            const code = document.getElementById('newCode').value;
+            const category = document.getElementById('newCategory').value;
+            const priority = document.getElementById('newPriority').value;
+            const borrower = document.getElementById('newBorrower').value;
+            const department = document.getElementById('newDepartment').value;
+            const reason = document.getElementById('newReason').value;
+            
+            if (!title || !code || !category || !priority || !borrower || !department) {
+                showMessage('请填写所有必填字段', 'warning');
+                return;
+            }
+            
+            const newRecord = {
+                id: Date.now(),
+                status: 'pending',
+                title: title,
+                code: code,
+                category: category,
+                borrower: borrower,
+                department: department,
+                borrowDate: new Date().toISOString().split('T')[0],
+                dueDate: '',
+                priority: priority,
+                statusText: '待审批',
+                priorityIcon: priority === 'high' ? 'fas fa-exclamation-triangle text-red-500' :
+                            priority === 'medium' ? 'fas fa-exclamation-circle text-yellow-500' :
+                            'fas fa-info-circle text-blue-500',
+                reason: reason
+            };
+            
+            allRecords.unshift(newRecord);
+            filteredRecords.unshift(newRecord);
+            
+            updateDisplay();
+            updateStats();
+            
+            // 关闭模态框
+            document.querySelector('.fixed').remove();
+            
+                         showMessage('借阅申请提交成功', 'success');
+         }
+
+        // 表格排序功能
+        let sortColumn = '';
+        let sortDirection = 'asc';
+
+        function sortTable(column) {
+            if (sortColumn === column) {
+                sortDirection = sortDirection === 'asc' ? 'desc' : 'asc';
+            } else {
+                sortColumn = column;
+                sortDirection = 'asc';
+            }
+            
+            filteredRecords.sort((a, b) => {
+                let aValue = a[column];
+                let bValue = b[column];
+                
+                // 特殊处理优先级排序
+                if (column === 'priority') {
+                    const priorityOrder = { high: 3, medium: 2, low: 1 };
+                    aValue = priorityOrder[a.priority] || 0;
+                    bValue = priorityOrder[b.priority] || 0;
+                }
+                
+                // 特殊处理状态排序
+                if (column === 'status') {
+                    const statusOrder = { overdue: 4, pending: 3, approved: 2, borrowed: 1, returned: 0 };
+                    aValue = statusOrder[a.status] || 0;
+                    bValue = statusOrder[b.status] || 0;
+                }
+                
+                // 日期排序
+                if (column === 'borrowDate') {
+                    aValue = new Date(a.borrowDate || '1900-01-01');
+                    bValue = new Date(b.borrowDate || '1900-01-01');
+                }
+                
+                // 字符串比较
+                if (typeof aValue === 'string' && typeof bValue === 'string') {
+                    aValue = aValue.toLowerCase();
+                    bValue = bValue.toLowerCase();
+                }
+                
+                if (sortDirection === 'asc') {
+                    return aValue > bValue ? 1 : aValue < bValue ? -1 : 0;
+                } else {
+                    return aValue < bValue ? 1 : aValue > bValue ? -1 : 0;
+                }
+            });
+            
+            // 更新表头图标
+            document.querySelectorAll('th i.fa-sort, th i.fa-sort-up, th i.fa-sort-down').forEach(icon => {
+                icon.className = 'fas fa-sort text-gray-400';
+            });
+            
+            const currentHeader = event.target.closest('th');
+            const icon = currentHeader.querySelector('i');
+            if (icon) {
+                icon.className = `fas fa-sort-${sortDirection === 'asc' ? 'up' : 'down'} text-blue-500`;
+            }
+            
+            currentPage = 1; // 排序后回到第一页
+            updateDisplay();
+        }
+
+        // 页面加载完成后的初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('档案借阅管理页面加载完成');
+            
+            // 初始化数据
+            allRecords = [...sampleData];
+            filteredRecords = [...sampleData];
+            
+            // 初始化表格视图为默认显示
+            const tableView = document.getElementById('tableView');
+            const cardView = document.getElementById('cardView');
+            tableView.style.display = 'block';
+            cardView.style.display = 'none';
+            
+            // 初始化显示
+            updateDisplay();
+            updateStats();
+            
+            // 绑定搜索框实时搜索
+            document.getElementById('globalSearch').addEventListener('input', function() {
+                if (this.value.length === 0 || this.value.length >= 2) {
+                    applyFilters();
+                }
+            });
+            
+            // 绑定筛选器变化事件
+            ['statusFilter', 'categoryFilter', 'departmentFilter'].forEach(id => {
+                document.getElementById(id).addEventListener('change', applyFilters);
+            });
+        });
+    </script>
+</body>
+</html> 

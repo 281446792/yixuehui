@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>分类管理</title>
+    <link href="https://cdn.staticfile.org/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://cdn.staticfile.org/tailwindcss/2.2.19/tailwind.min.css" rel="stylesheet">
+    <style>
+        /* 强制设置乳白色背景 */
+        html, body {
+            background-color: #faf9f7 !important;
+        }
+        
+        body {
+            font-family: Tahoma, Arial, Roboto, "Droid Sans", "Helvetica Neue", "Droid Sans Fallback", "Heiti SC", "Hiragino Sans GB", Simsun, sans-serif;
+        }
+        .category-tree-container {
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+        .tree-node {
+            padding: 12px;
+            margin: 4px 0;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+        }
+        .tree-node:hover {
+            background: #f3f4f6;
+        }
+        .tree-node.selected {
+            background: #dbeafe;
+            border-left: 4px solid #3b82f6;
+        }
+        .tree-node.parent {
+            font-weight: 600;
+            background: #f9fafb;
+            border: 1px solid #e5e7eb;
+        }
+        .tree-children {
+            margin-left: 24px;
+            border-left: 2px solid #e5e7eb;
+            padding-left: 16px;
+        }
+        .category-form {
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+        .node-actions {
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+        .tree-node:hover .node-actions {
+            opacity: 1;
+        }
+        .breadcrumb {
+            background: #f8fafc;
+            border-radius: 8px;
+            padding: 12px 16px;
+            border: 1px solid #e2e8f0;
+        }
+        .rules-section {
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.05);
+        }
+        .rule-item {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 12px;
+        }
+    </style>
+</head>
+<body>
+    <div class="p-6">
+        <!-- 页面头部 -->
+        <div class="flex justify-between items-center mb-6">
+            <div>
+                <h1 class="text-2xl font-bold text-gray-900">分类管理</h1>
+                <p class="text-gray-600 mt-1">管理档案分类体系和编号规则</p>
+            </div>
+            <div class="flex items-center space-x-3">
+                <button class="bg-green-500 text-white px-4 py-2 rounded-lg hover:bg-green-600 transition-colors" onclick="showAddCategoryModal()">
+                    <i class="fas fa-plus mr-2"></i>新增分类
+                </button>
+                <button class="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 transition-colors">
+                    <i class="fas fa-cog mr-2"></i>编号规则
+                </button>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- 左侧：分类树管理 -->
+            <div class="lg:col-span-2">
+                <div class="category-tree-container p-6">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-lg font-semibold">档案分类结构</h3>
+                        <div class="flex items-center space-x-2">
+                            <button class="text-blue-600 hover:text-blue-800 text-sm" onclick="expandAll()">
+                                <i class="fas fa-expand-arrows-alt mr-1"></i>全部展开
+                            </button>
+                            <button class="text-gray-600 hover:text-gray-800 text-sm" onclick="collapseAll()">
+                                <i class="fas fa-compress-arrows-alt mr-1"></i>全部收起
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- 分类树 -->
+                    <div class="space-y-2">
+                        <!-- 根节点：医学会档案 -->
+                        <div class="tree-node parent" onclick="toggleNode('root')">
+                            <div class="flex items-center justify-between">
+                                <div class="flex items-center">
+                                    <i class="fas fa-chevron-down mr-2 text-gray-500" id="root-arrow"></i>
+                                    <i class="fas fa-folder-open mr-2 text-blue-600"></i>
+                                    <span>医学会档案 (1,247)</span>
+                                </div>
+                                <div class="node-actions flex items-center space-x-2">
+                                    <button class="text-green-600 hover:text-green-800 text-sm" onclick="addSubCategory('root', event)">
+                                        <i class="fas fa-plus"></i>
+                                    </button>
+                                    <button class="text-blue-600 hover:text-blue-800 text-sm" onclick="editCategory('root', event)">
+                                        <i class="fas fa-edit"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 一级分类 -->
+                        <div class="tree-children" id="root-children">
+                            <!-- 综合类 -->
+                            <div class="tree-node parent" onclick="toggleNode('comprehensive')">
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center">
+                                        <i class="fas fa-chevron-down mr-2 text-gray-500" id="comprehensive-arrow"></i>
+                                        <i class="fas fa-folder mr-2 text-purple-600"></i>
+                                        <span>综合类 (371)</span>
+                                        <span class="ml-2 text-xs bg-purple-100 text-purple-700 px-2 py-1 rounded-full">ZH</span>
+                                    </div>
+                                    <div class="node-actions flex items-center space-x-2">
+                                        <button class="text-green-600 hover:text-green-800 text-sm" onclick="addSubCategory('comprehensive', event)">
+                                            <i class="fas fa-plus"></i>
+                                        </button>
+                                        <button class="text-blue-600 hover:text-blue-800 text-sm" onclick="editCategory('comprehensive', event)">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button class="text-red-600 hover:text-red-800 text-sm" onclick="deleteCategory('comprehensive', event)">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 二级分类 -->
+                            <div class="tree-children" id="comprehensive-children">
+                                <div class="tree-node selected" onclick="selectCategory('hr')">
+                                    <div class="flex items-center justify-between">
+                                        <div class="flex items-center">
+                                            <i class="fas fa-file mr-2 text-red-500"></i>
+                                            <span>人事类 (126)</span>
+                                            <span class="ml-2 text-xs bg-red-100 text-red-700 px-2 py-1 rounded-full">RS</span>
+                                        </div>
+                                        <div class="node-actions flex items-center space-x-2">
+                                            <button class="text-green-600 hover:text-green-800 text-sm" onclick="addSubCategory('hr', event)">
+                                                <i class="fas fa-plus"></i>
+                                            </button>
+                                            <button class="text-blue-600 hover:text-blue-800 text-sm" onclick="editCategory('hr', event)">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button class="text-red-600 hover:text-red-800 text-sm" onclick="deleteCategory('hr', event)">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="tree-node" onclick="selectCategory('party')">
+                                    <div class="flex items-center justify-between">
+                                        <div class="flex items-center">
+                                            <i class="fas fa-file mr-2 text-red-600"></i>
+                                            <span>党务类 (89)</span>
+                                            <span class="ml-2 text-xs bg-red-100 text-red-700 px-2 py-1 rounded-full">DW</span>
+                                        </div>
+                                        <div class="node-actions flex items-center space-x-2">
+                                            <button class="text-green-600 hover:text-green-800 text-sm" onclick="addSubCategory('party', event)">
+                                                <i class="fas fa-plus"></i>
+                                            </button>
+                                            <button class="text-blue-600 hover:text-blue-800 text-sm" onclick="editCategory('party', event)">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button class="text-red-600 hover:text-red-800 text-sm" onclick="deleteCategory('party', event)">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="tree-node" onclick="selectCategory('admin')">
+                                    <div class="flex items-center justify-between">
+                                        <div class="flex items-center">
+                                            <i class="fas fa-file mr-2 text-gray-600"></i>
+                                            <span>行政类 (156)</span>
+                                            <span class="ml-2 text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded-full">XZ</span>
+                                        </div>
+                                        <div class="node-actions flex items-center space-x-2">
+                                            <button class="text-green-600 hover:text-green-800 text-sm" onclick="addSubCategory('admin', event)">
+                                                <i class="fas fa-plus"></i>
+                                            </button>
+                                            <button class="text-blue-600 hover:text-blue-800 text-sm" onclick="editCategory('admin', event)">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button class="text-red-600 hover:text-red-800 text-sm" onclick="deleteCategory('admin', event)">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 业务类 -->
+                            <div class="tree-node parent" onclick="toggleNode('business')">
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center">
+                                        <i class="fas fa-chevron-down mr-2 text-gray-500" id="business-arrow"></i>
+                                        <i class="fas fa-folder mr-2 text-green-600"></i>
+                                        <span>业务类 (346)</span>
+                                        <span class="ml-2 text-xs bg-green-100 text-green-700 px-2 py-1 rounded-full">YW</span>
+                                    </div>
+                                    <div class="node-actions flex items-center space-x-2">
+                                        <button class="text-green-600 hover:text-green-800 text-sm" onclick="addSubCategory('business', event)">
+                                            <i class="fas fa-plus"></i>
+                                        </button>
+                                        <button class="text-blue-600 hover:text-blue-800 text-sm" onclick="editCategory('business', event)">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button class="text-red-600 hover:text-red-800 text-sm" onclick="deleteCategory('business', event)">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="tree-children" id="business-children">
+                                <div class="tree-node" onclick="selectCategory('academic')">
+                                    <div class="flex items-center justify-between">
+                                        <div class="flex items-center">
+                                            <i class="fas fa-file mr-2 text-purple-500"></i>
+                                            <span>学术活动 (234)</span>
+                                            <span class="ml-2 text-xs bg-purple-100 text-purple-700 px-2 py-1 rounded-full">XS</span>
+                                        </div>
+                                        <div class="node-actions flex items-center space-x-2">
+                                            <button class="text-blue-600 hover:text-blue-800 text-sm" onclick="editCategory('academic', event)">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button class="text-red-600 hover:text-red-800 text-sm" onclick="deleteCategory('academic', event)">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="tree-node" onclick="selectCategory('government')">
+                                    <div class="flex items-center justify-between">
+                                        <div class="flex items-center">
+                                            <i class="fas fa-file mr-2 text-blue-600"></i>
+                                            <span>政府职能 (67)</span>
+                                            <span class="ml-2 text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded-full">ZF</span>
+                                        </div>
+                                        <div class="node-actions flex items-center space-x-2">
+                                            <button class="text-blue-600 hover:text-blue-800 text-sm" onclick="editCategory('government', event)">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button class="text-red-600 hover:text-red-800 text-sm" onclick="deleteCategory('government', event)">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="tree-node" onclick="selectCategory('cooperation')">
+                                    <div class="flex items-center justify-between">
+                                        <div class="flex items-center">
+                                            <i class="fas fa-file mr-2 text-green-600"></i>
+                                            <span>合作交流 (45)</span>
+                                            <span class="ml-2 text-xs bg-green-100 text-green-700 px-2 py-1 rounded-full">HZ</span>
+                                        </div>
+                                        <div class="node-actions flex items-center space-x-2">
+                                            <button class="text-blue-600 hover:text-blue-800 text-sm" onclick="editCategory('cooperation', event)">
+                                                <i class="fas fa-edit"></i>
+                                            </button>
+                                            <button class="text-red-600 hover:text-red-800 text-sm" onclick="deleteCategory('cooperation', event)">
+                                                <i class="fas fa-trash"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 财务类 -->
+                            <div class="tree-node" onclick="selectCategory('finance')">
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center">
+                                        <i class="fas fa-file mr-2 text-yellow-600"></i>
+                                        <span>财务类 (289)</span>
+                                        <span class="ml-2 text-xs bg-yellow-100 text-yellow-700 px-2 py-1 rounded-full">CW</span>
+                                    </div>
+                                    <div class="node-actions flex items-center space-x-2">
+                                        <button class="text-green-600 hover:text-green-800 text-sm" onclick="addSubCategory('finance', event)">
+                                            <i class="fas fa-plus"></i>
+                                        </button>
+                                        <button class="text-blue-600 hover:text-blue-800 text-sm" onclick="editCategory('finance', event)">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button class="text-red-600 hover:text-red-800 text-sm" onclick="deleteCategory('finance', event)">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- 合同类 -->
+                            <div class="tree-node" onclick="selectCategory('contract')">
+                                <div class="flex items-center justify-between">
+                                    <div class="flex items-center">
+                                        <i class="fas fa-file mr-2 text-orange-600"></i>
+                                        <span>合同类 (241)</span>
+                                        <span class="ml-2 text-xs bg-orange-100 text-orange-700 px-2 py-1 rounded-full">HT</span>
+                                    </div>
+                                    <div class="node-actions flex items-center space-x-2">
+                                        <button class="text-green-600 hover:text-green-800 text-sm" onclick="addSubCategory('contract', event)">
+                                            <i class="fas fa-plus"></i>
+                                        </button>
+                                        <button class="text-blue-600 hover:text-blue-800 text-sm" onclick="editCategory('contract', event)">
+                                            <i class="fas fa-edit"></i>
+                                        </button>
+                                        <button class="text-red-600 hover:text-red-800 text-sm" onclick="deleteCategory('contract', event)">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 右侧：分类详情和编号规则 -->
+            <div class="lg:col-span-1">
+                <!-- 当前分类信息 -->
+                <div class="category-form p-6 mb-6">
+                    <h3 class="text-lg font-semibold mb-4">分类详情</h3>
+                    
+                    <!-- 面包屑导航 -->
+                    <div class="breadcrumb mb-4">
+                        <div class="flex items-center text-sm">
+                            <span class="text-gray-600">医学会档案</span>
+                            <i class="fas fa-chevron-right mx-2 text-gray-400"></i>
+                            <span class="text-gray-600">综合类</span>
+                            <i class="fas fa-chevron-right mx-2 text-gray-400"></i>
+                            <span class="text-blue-600 font-medium">人事类</span>
+                        </div>
+                    </div>
+
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">分类名称</label>
+                            <input type="text" value="人事类" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">分类代码</label>
+                            <input type="text" value="RS" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">分类描述</label>
+                            <textarea rows="3" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500" 
+                                      placeholder="包含员工档案、人事变动、考核记录等相关文档">包含员工档案、人事变动、考核记录等相关文档</textarea>
+                        </div>
+                        
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">排序</label>
+                            <input type="number" value="1" class="w-full border border-gray-300 rounded-lg px-3 py-2 focus:ring-2 focus:ring-blue-500">
+                        </div>
+                        
+                        <div class="flex items-center">
+                            <input type="checkbox" id="enabled" checked class="rounded border-gray-300 mr-2">
+                            <label for="enabled" class="text-sm text-gray-700">启用此分类</label>
+                        </div>
+
+                        <div class="bg-blue-50 border border-blue-200 rounded p-3">
+                            <p class="text-sm text-blue-700">
+                                <i class="fas fa-info-circle mr-2"></i>
+                                当前分类包含 126 个档案，修改分类信息将影响相关档案的编号和显示。
+                            </p>
+                        </div>
+                        
+                        <div class="flex items-center space-x-3">
+                            <button class="bg-blue-500 text-white px-4 py-2 rounded-lg hover:bg-blue-600 flex-1">
+                                <i class="fas fa-save mr-2"></i>保存修改
+                            </button>
+                            <button class="bg-gray-500 text-white px-4 py-2 rounded-lg hover:bg-gray-600">
+                                <i class="fas fa-undo mr-2"></i>重置
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 编号规则 -->
+                <div class="rules-section p-6">
+                    <h3 class="text-lg font-semibold mb-4">编号规则</h3>
+                    
+                    <div class="rule-item">
+                        <h4 class="font-medium text-gray-900 mb-2">当前规则</h4>
+                        <div class="bg-white border border-gray-200 rounded p-3 mb-3">
+                            <code class="text-sm">分类代码 + 年份 + 顺序号</code>
+                        </div>
+                        <p class="text-sm text-gray-600 mb-3">示例：RS-2024-001</p>
+                        <div class="space-y-2">
+                            <div class="flex justify-between text-sm">
+                                <span class="text-gray-600">分类代码:</span>
+                                <span class="font-medium">RS</span>
+                            </div>
+                            <div class="flex justify-between text-sm">
+                                <span class="text-gray-600">年份:</span>
+                                <span class="font-medium">2024</span>
+                            </div>
+                            <div class="flex justify-between text-sm">
+                                <span class="text-gray-600">当前序号:</span>
+                                <span class="font-medium">126</span>
+                            </div>
+                            <div class="flex justify-between text-sm">
+                                <span class="text-gray-600">下一编号:</span>
+                                <span class="font-medium text-blue-600">RS-2024-127</span>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <button class="w-full bg-gray-500 text-white py-2 px-4 rounded-lg hover:bg-gray-600 text-sm">
+                        <i class="fas fa-cog mr-2"></i>修改编号规则
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 切换节点展开/收起
+        function toggleNode(nodeId) {
+            const children = document.getElementById(nodeId + '-children');
+            const arrow = document.getElementById(nodeId + '-arrow');
+            
+            if (children) {
+                if (children.style.display === 'none') {
+                    children.style.display = 'block';
+                    arrow.className = 'fas fa-chevron-down mr-2 text-gray-500';
+                } else {
+                    children.style.display = 'none';
+                    arrow.className = 'fas fa-chevron-right mr-2 text-gray-500';
+                }
+            }
+        }
+
+        // 选择分类
+        function selectCategory(categoryId) {
+            // 移除所有选中状态
+            document.querySelectorAll('.tree-node').forEach(node => {
+                node.classList.remove('selected');
+            });
+            
+            // 添加当前选中状态
+            event.currentTarget.classList.add('selected');
+            
+            // 这里可以加载分类详情
+            console.log('选择分类:', categoryId);
+        }
+
+        // 全部展开
+        function expandAll() {
+            document.querySelectorAll('.tree-children').forEach(children => {
+                children.style.display = 'block';
+            });
+            document.querySelectorAll('[id$="-arrow"]').forEach(arrow => {
+                arrow.className = 'fas fa-chevron-down mr-2 text-gray-500';
+            });
+        }
+
+        // 全部收起
+        function collapseAll() {
+            document.querySelectorAll('.tree-children').forEach(children => {
+                children.style.display = 'none';
+            });
+            document.querySelectorAll('[id$="-arrow"]').forEach(arrow => {
+                arrow.className = 'fas fa-chevron-right mr-2 text-gray-500';
+            });
+        }
+
+        // 添加子分类
+        function addSubCategory(parentId, event) {
+            event.stopPropagation();
+            const categoryName = prompt('请输入新分类名称:');
+            if (categoryName) {
+                console.log('添加子分类:', parentId, categoryName);
+                alert('子分类添加功能开发中');
+            }
+        }
+
+        // 编辑分类
+        function editCategory(categoryId, event) {
+            event.stopPropagation();
+            console.log('编辑分类:', categoryId);
+            // 这里可以在右侧表单中加载分类信息
+        }
+
+        // 删除分类
+        function deleteCategory(categoryId, event) {
+            event.stopPropagation();
+            if (confirm('确认删除此分类？删除后该分类下的档案将移至其父分类。')) {
+                console.log('删除分类:', categoryId);
+                alert('删除功能开发中');
+            }
+        }
+
+        // 初始化：展开所有节点
+        document.addEventListener('DOMContentLoaded', function() {
+            expandAll();
+        });
+    </script>
+</body>
+</html> 

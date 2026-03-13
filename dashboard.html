@@ -1,0 +1,857 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>数据仪表板</title>
+    <link href="https://cdn.staticfile.org/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="modern-design-system.css" rel="stylesheet">
+    <style>
+        /* 强制设置乳白色背景 */
+        html, body {
+            background-color: #faf9f7 !important;
+        }
+        
+        body {
+            margin: 0;
+            padding: var(--space-xl);
+            font-family: var(--font-sans);
+        }
+
+        /* 统计卡片的不同渐变色 */
+        .stat-card.primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .stat-card.success {
+            background: var(--gradient-success);
+        }
+
+        .stat-card.warning {
+            background: var(--gradient-warning);
+        }
+
+        .stat-card.danger {
+            background: linear-gradient(135deg, #ff6b6b 0%, #ee5a24 100%);
+        }
+
+        .stat-card.info {
+            background: linear-gradient(135deg, #74b9ff 0%, #0984e3 100%);
+        }
+
+        .stat-card.purple {
+            background: linear-gradient(135deg, #a8edea 0%, #fed6e3 100%);
+        }
+
+        /* 快捷操作卡片 */
+        .quick-action {
+            background: white;
+            border-radius: var(--radius-xl);
+            padding: var(--space-lg);
+            text-align: center;
+            border: 2px solid transparent;
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+            cursor: pointer;
+        }
+
+        .quick-action:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-lg);
+            border-color: var(--primary-200);
+        }
+
+        .quick-action-icon {
+            width: 56px;
+            height: 56px;
+            border-radius: var(--radius-xl);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto var(--space-md);
+            font-size: 24px;
+            transition: all 0.3s ease;
+        }
+
+        .quick-action:hover .quick-action-icon {
+            transform: scale(1.1);
+        }
+
+        .quick-action.contract { background: linear-gradient(135deg, #e3f2fd 0%, #bbdefb 100%); }
+        .quick-action.contract .quick-action-icon { background: var(--primary-100); color: var(--primary-600); }
+
+        .quick-action.archive { background: linear-gradient(135deg, #e8f5e8 0%, #c8e6c9 100%); }
+        .quick-action.archive .quick-action-icon { background: #e8f5e8; color: var(--success); }
+
+        .quick-action.borrow { background: linear-gradient(135deg, #fff3e0 0%, #ffe0b2 100%); }
+        .quick-action.borrow .quick-action-icon { background: #fff3e0; color: var(--warning); }
+
+        .quick-action.user { background: linear-gradient(135deg, #f3e5f5 0%, #e1bee7 100%); }
+        .quick-action.user .quick-action-icon { background: #f3e5f5; color: #9c27b0; }
+
+        .quick-action.approval { background: linear-gradient(135deg, #ffeaa7 0%, #fab1a0 100%); }
+        .quick-action.approval .quick-action-icon { background: #fff7ed; color: #c2410c; }
+
+        .quick-action.supervision { background: linear-gradient(135deg, #d1fae5 0%, #a7f3d0 100%); }
+        .quick-action.supervision .quick-action-icon { background: #d1fae5; color: #059669; }
+
+        .quick-action.report { background: linear-gradient(135deg, #fd79a8 0%, #fdcb6e 100%); }
+        .quick-action.report .quick-action-icon { background: #fee2e2; color: #dc2626; }
+
+        /* 待办事项 */
+        .todo-item {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: var(--space-md);
+            border-left: 4px solid transparent;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .todo-item:hover {
+            transform: translateX(4px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .todo-item.urgent { border-left-color: var(--danger); background: linear-gradient(90deg, #fef2f2 0%, white 100%); }
+        .todo-item.warning { border-left-color: var(--warning); background: linear-gradient(90deg, #fffbeb 0%, white 100%); }
+        .todo-item.info { border-left-color: var(--info); background: linear-gradient(90deg, #ecfeff 0%, white 100%); }
+
+        /* 最近查看 */
+        .recent-item {
+            background: white;
+            border-radius: var(--radius-lg);
+            padding: var(--space-md);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            border: 1px solid var(--gray-100);
+        }
+
+        .recent-item:hover {
+            background: var(--gray-50);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        /* 图表容器 */
+        .chart-container {
+            background: white;
+            border-radius: var(--radius-xl);
+            padding: var(--space-xl);
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--gray-100);
+            height: 420px;
+        }
+
+        .chart-wrapper {
+            height: 300px;
+            position: relative;
+        }
+
+        .chart-wrapper canvas {
+            max-height: 300px !important;
+        }
+
+        /* 网格布局 */
+        .dashboard-grid {
+            display: grid;
+            gap: var(--space-xl);
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: var(--space-lg);
+            margin-bottom: var(--space-xl);
+        }
+
+        .content-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr;
+            gap: var(--space-xl);
+            margin-bottom: var(--space-xl);
+        }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: var(--space-xl);
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 1200px) {
+            .content-grid {
+                grid-template-columns: 1fr;
+            }
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: var(--space-md);
+            }
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+            .quick-actions-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+
+        /* 动画效果 */
+        .animate-in {
+            animation: slideUp 0.6s ease forwards;
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .quick-actions-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: var(--space-md);
+        }
+
+        /* 部门统计样式 */
+        .department-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            gap: var(--space-sm);
+        }
+
+        .dept-stat {
+            background: white;
+            border-radius: var(--radius-md);
+            padding: var(--space-md);
+            text-align: center;
+            border: 1px solid var(--gray-100);
+        }
+
+        .dept-stat-value {
+            font-size: 1.5rem;
+            font-weight: 600;
+            color: var(--gray-900);
+        }
+
+        .dept-stat-label {
+            font-size: 0.75rem;
+            color: var(--gray-600);
+            margin-top: var(--space-xs);
+        }
+
+        /* 进度条样式 */
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: var(--gray-200);
+            border-radius: 4px;
+            overflow: hidden;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, var(--primary-500), var(--primary-600));
+            transition: width 0.3s ease;
+        }
+
+        /* 状态指示器 */
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: var(--space-xs);
+        }
+
+        .status-dot.success { background: var(--success); }
+        .status-dot.warning { background: var(--warning); }
+        .status-dot.danger { background: var(--danger); }
+        .status-dot.info { background: var(--info); }
+    </style>
+</head>
+<body>
+    <div class="dashboard-grid">
+        <!-- 核心统计数据区域 -->
+        <div class="stats-grid animate-in">
+            <!-- 档案管理统计 -->
+            <div class="stat-card primary">
+                <div class="flex items-center justify-between">
+                    <div class="flex-1">
+                        <div class="stat-label">档案总数</div>
+                        <div class="stat-value">1,247</div>
+                        <div class="stat-change">
+                            <i class="fas fa-arrow-up"></i>
+                            <span>本月新增 15 份</span>
+                        </div>
+                    </div>
+                    <div class="stat-icon">
+                        <i class="fas fa-archive"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 档案借阅统计 -->
+            <div class="stat-card info">
+                <div class="flex items-center justify-between">
+                    <div class="flex-1">
+                        <div class="stat-label">在借档案</div>
+                        <div class="stat-value">28</div>
+                        <div class="stat-change">
+                            <i class="fas fa-exclamation-triangle"></i>
+                            <span>3 件逾期待处理</span>
+                        </div>
+                    </div>
+                    <div class="stat-icon">
+                        <i class="fas fa-hand-holding"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 合同管理统计 -->
+            <div class="stat-card success">
+                <div class="flex items-center justify-between">
+                    <div class="flex-1">
+                        <div class="stat-label">合同总数</div>
+                        <div class="stat-value">156</div>
+                        <div class="stat-change">
+                            <i class="fas fa-clock"></i>
+                            <span>12 个待审批</span>
+                        </div>
+                    </div>
+                    <div class="stat-icon">
+                        <i class="fas fa-file-contract"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 用户管理统计 -->
+            <div class="stat-card warning">
+                <div class="flex items-center justify-between">
+                    <div class="flex-1">
+                        <div class="stat-label">系统用户</div>
+                        <div class="stat-value">28</div>
+                        <div class="stat-change">
+                            <i class="fas fa-user-plus"></i>
+                            <span>2 个待激活</span>
+                        </div>
+                    </div>
+                    <div class="stat-icon">
+                        <i class="fas fa-users"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 财务统计 -->
+            <div class="stat-card purple">
+                <div class="flex items-center justify-between">
+                    <div class="flex-1">
+                        <div class="stat-label">合同金额</div>
+                        <div class="stat-value">¥2,856万</div>
+                        <div class="stat-change">
+                            <i class="fas fa-chart-line"></i>
+                            <span>本年度累计</span>
+                        </div>
+                    </div>
+                    <div class="stat-icon">
+                        <i class="fas fa-coins"></i>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 审批统计 -->
+            <div class="stat-card danger">
+                <div class="flex items-center justify-between">
+                    <div class="flex-1">
+                        <div class="stat-label">待审批项</div>
+                        <div class="stat-value">17</div>
+                        <div class="stat-change">
+                            <i class="fas fa-exclamation-circle"></i>
+                            <span>5 个逾期需处理</span>
+                        </div>
+                    </div>
+                    <div class="stat-icon">
+                        <i class="fas fa-clipboard-check"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 功能操作区域 -->
+        <div class="content-grid animate-in" style="animation-delay: 0.2s;">
+            <!-- 快捷操作 -->
+            <div class="modern-card">
+                <div class="card-header">
+                    <h3 class="card-title">快捷操作</h3>
+                </div>
+                <div class="card-body">
+                    <div class="quick-actions-grid">
+                        <div class="quick-action contract" onclick="navigateToPage('contract-list.html')">
+                            <div class="quick-action-icon">
+                                <i class="fas fa-file-contract"></i>
+                            </div>
+                            <div class="font-medium text-gray-700">合同管理</div>
+                        </div>
+                        <div class="quick-action archive" onclick="navigateToPage('archive-list.html')">
+                            <div class="quick-action-icon">
+                                <i class="fas fa-archive"></i>
+                            </div>
+                            <div class="font-medium text-gray-700">档案管理</div>
+                        </div>
+                        <div class="quick-action supervision" onclick="navigateToPage('supervision-home.html')">
+                            <div class="quick-action-icon">
+                                <i class="fas fa-tasks"></i>
+                            </div>
+                            <div class="font-medium text-gray-700">督办管理</div>
+                        </div>
+                        <div class="quick-action borrow" onclick="navigateToPage('archive-borrow.html')">
+                            <div class="quick-action-icon">
+                                <i class="fas fa-hand-holding"></i>
+                            </div>
+                            <div class="font-medium text-gray-700">档案借阅</div>
+                        </div>
+                        <div class="quick-action user" onclick="navigateToPage('user-management.html')">
+                            <div class="quick-action-icon">
+                                <i class="fas fa-users-cog"></i>
+                            </div>
+                            <div class="font-medium text-gray-700">用户管理</div>
+                        </div>
+                        <div class="quick-action approval" onclick="navigateToPage('supervision-approval.html')">
+                            <div class="quick-action-icon">
+                                <i class="fas fa-clipboard-check"></i>
+                            </div>
+                            <div class="font-medium text-gray-700">审批中心</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 我的待办 -->
+            <div class="modern-card">
+                <div class="card-header">
+                    <div class="flex items-center justify-between">
+                        <h3 class="card-title">我的待办</h3>
+                        <span class="badge badge-danger">5</span>
+                    </div>
+                </div>
+                <div class="card-body">
+                    <div class="space-y-3">
+                        <div class="todo-item urgent" onclick="navigateToPage('contract-approval.html')">
+                            <div class="flex items-center">
+                                <div class="w-8 h-8 bg-red-100 rounded-lg flex items-center justify-center mr-3">
+                                    <i class="fas fa-exclamation-circle text-red-500 text-sm"></i>
+                                </div>
+                                <div class="flex-1">
+                                    <div class="font-medium text-gray-800 text-sm">合同审批逾期</div>
+                                    <div class="text-gray-600 text-xs">医疗设备采购合同 (HT-2024-002)</div>
+                                </div>
+                                <span class="text-red-600 text-xs font-medium">逾期2天</span>
+                            </div>
+                        </div>
+                        
+                        <div class="todo-item urgent" onclick="navigateToPage('archive-borrow.html')">
+                            <div class="flex items-center">
+                                <div class="w-8 h-8 bg-red-100 rounded-lg flex items-center justify-center mr-3">
+                                    <i class="fas fa-undo text-red-500 text-sm"></i>
+                                </div>
+                                <div class="flex-1">
+                                    <div class="font-medium text-gray-800 text-sm">档案归还超期</div>
+                                    <div class="text-gray-600 text-xs">人事档案-张三 (RS-2024-056)</div>
+                                </div>
+                                <span class="text-red-600 text-xs font-medium">逾期3天</span>
+                            </div>
+                        </div>
+                        
+                        <div class="todo-item warning" onclick="navigateToPage('archive-borrow.html')">
+                            <div class="flex items-center">
+                                <div class="w-8 h-8 bg-orange-100 rounded-lg flex items-center justify-center mr-3">
+                                    <i class="fas fa-clock text-orange-500 text-sm"></i>
+                                </div>
+                                <div class="flex-1">
+                                    <div class="font-medium text-gray-800 text-sm">档案借阅审批</div>
+                                    <div class="text-gray-600 text-xs">财务报表-2024年第三季度</div>
+                                </div>
+                                <span class="text-orange-600 text-xs font-medium">今日截止</span>
+                            </div>
+                        </div>
+                        
+                        <div class="todo-item info" onclick="navigateToPage('contract-approval.html')">
+                            <div class="flex items-center">
+                                <div class="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center mr-3">
+                                    <i class="fas fa-file-alt text-blue-500 text-sm"></i>
+                                </div>
+                                <div class="flex-1">
+                                    <div class="font-medium text-gray-800 text-sm">新合同待审</div>
+                                    <div class="text-gray-600 text-xs">场地租赁合同 (HT-2024-006)</div>
+                                </div>
+                                <span class="text-blue-600 text-xs font-medium">今天</span>
+                            </div>
+                        </div>
+
+                        <div class="todo-item info" onclick="navigateToPage('user-management.html')">
+                            <div class="flex items-center">
+                                <div class="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center mr-3">
+                                    <i class="fas fa-user-plus text-blue-500 text-sm"></i>
+                                </div>
+                                <div class="flex-1">
+                                    <div class="font-medium text-gray-800 text-sm">新用户待激活</div>
+                                    <div class="text-gray-600 text-xs">2个新用户账号等待激活</div>
+                                </div>
+                                <span class="text-blue-600 text-xs font-medium">昨天</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <button class="btn btn-outline w-full" onclick="showAllTodos()">查看全部待办 (17)</button>
+                </div>
+            </div>
+
+            <!-- 最近查看 -->
+            <div class="modern-card">
+                <div class="card-header">
+                    <h3 class="card-title">最近查看</h3>
+                </div>
+                <div class="card-body">
+                    <div class="space-y-3">
+                        <div class="recent-item" onclick="navigateToPage('contract-preview.html')">
+                            <div class="flex items-center">
+                                <div class="w-8 h-8 bg-blue-100 rounded-lg flex items-center justify-center mr-3">
+                                    <i class="fas fa-file-contract text-blue-500 text-sm"></i>
+                                </div>
+                                <div class="flex-1">
+                                    <div class="font-medium text-gray-800 text-sm">医疗设备采购合同</div>
+                                    <div class="text-gray-500 text-xs">HT-2024-002 • 2小时前</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="recent-item" onclick="navigateToPage('archive-list.html')">
+                            <div class="flex items-center">
+                                <div class="w-8 h-8 bg-green-100 rounded-lg flex items-center justify-center mr-3">
+                                    <i class="fas fa-folder text-green-500 text-sm"></i>
+                                </div>
+                                <div class="flex-1">
+                                    <div class="font-medium text-gray-800 text-sm">学术活动申请档案</div>
+                                    <div class="text-gray-500 text-xs">AC-2024-078 • 4小时前</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="recent-item" onclick="navigateToPage('user-management.html')">
+                            <div class="flex items-center">
+                                <div class="w-8 h-8 bg-purple-100 rounded-lg flex items-center justify-center mr-3">
+                                    <i class="fas fa-user text-purple-500 text-sm"></i>
+                                </div>
+                                <div class="flex-1">
+                                    <div class="font-medium text-gray-800 text-sm">用户权限管理</div>
+                                    <div class="text-gray-500 text-xs">李四账号设置 • 昨天</div>
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="recent-item" onclick="navigateToPage('archive-category.html')">
+                            <div class="flex items-center">
+                                <div class="w-8 h-8 bg-orange-100 rounded-lg flex items-center justify-center mr-3">
+                                    <i class="fas fa-sitemap text-orange-500 text-sm"></i>
+                                </div>
+                                <div class="flex-1">
+                                    <div class="font-medium text-gray-800 text-sm">档案分类设置</div>
+                                    <div class="text-gray-500 text-xs">人事类档案规则 • 2天前</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="recent-item" onclick="navigateToPage('contract-ledger.html')">
+                            <div class="flex items-center">
+                                <div class="w-8 h-8 bg-indigo-100 rounded-lg flex items-center justify-center mr-3">
+                                    <i class="fas fa-table text-indigo-500 text-sm"></i>
+                                </div>
+                                <div class="flex-1">
+                                    <div class="font-medium text-gray-800 text-sm">合同执行台账</div>
+                                    <div class="text-gray-500 text-xs">年度财务统计 • 3天前</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="card-footer">
+                    <button class="btn btn-ghost w-full" onclick="showHistory()">查看历史记录</button>
+                </div>
+            </div>
+        </div>
+
+        <!-- 数据分析区域 -->
+        <div class="charts-grid animate-in" style="animation-delay: 0.4s;">
+            <!-- 部门活动统计 -->
+            <div class="chart-container">
+                <div class="flex items-center justify-between mb-6">
+                    <h3 class="text-lg font-semibold text-gray-900">部门活动统计</h3>
+                    <select class="form-control" style="width: auto;">
+                        <option>最近30天</option>
+                        <option>最近7天</option>
+                        <option>本月</option>
+                        <option>本季度</option>
+                    </select>
+                </div>
+                
+                <div class="department-stats mb-4">
+                    <div class="dept-stat">
+                        <div class="dept-stat-value">126</div>
+                        <div class="dept-stat-label">
+                            <span class="status-dot success"></span>
+                            行政部
+                        </div>
+                    </div>
+                    <div class="dept-stat">
+                        <div class="dept-stat-value">89</div>
+                        <div class="dept-stat-label">
+                            <span class="status-dot info"></span>
+                            财务部
+                        </div>
+                    </div>
+                    <div class="dept-stat">
+                        <div class="dept-stat-value">156</div>
+                        <div class="dept-stat-label">
+                            <span class="status-dot warning"></span>
+                            学术部
+                        </div>
+                    </div>
+                    <div class="dept-stat">
+                        <div class="dept-stat-value">67</div>
+                        <div class="dept-stat-label">
+                            <span class="status-dot danger"></span>
+                            人事部
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="chart-wrapper">
+                    <canvas id="departmentChart"></canvas>
+                </div>
+            </div>
+
+            <!-- 工作流程统计 -->
+            <div class="chart-container">
+                <div class="flex items-center justify-between mb-6">
+                    <h3 class="text-lg font-semibold text-gray-900">工作效率分析</h3>
+                    <div class="flex items-center gap-2">
+                        <span class="status-dot success"></span>
+                        <span class="text-xs text-gray-600">完成率: 87.5%</span>
+                    </div>
+                </div>
+                
+                <!-- 关键指标 -->
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                    <div class="bg-gray-50 rounded-lg p-3">
+                        <div class="text-sm text-gray-600 mb-1">平均审批时间</div>
+                        <div class="text-lg font-semibold text-gray-900">2.3天</div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 75%"></div>
+                        </div>
+                    </div>
+                    <div class="bg-gray-50 rounded-lg p-3">
+                        <div class="text-sm text-gray-600 mb-1">按时完成率</div>
+                        <div class="text-lg font-semibold text-gray-900">87.5%</div>
+                        <div class="progress-bar">
+                            <div class="progress-fill" style="width: 87%"></div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="chart-wrapper">
+                    <canvas id="workflowChart"></canvas>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 页面导航函数
+        function navigateToPage(page) {
+            if (window.parent && window.parent.loadPage) {
+                window.parent.loadPage(page);
+            } else {
+                window.location.href = page;
+            }
+        }
+
+        // 生成报表
+        function generateReport() {
+            alert('正在生成数据报表...\n\n包含内容：\n• 档案管理统计\n• 合同执行情况\n• 用户活动分析\n• 部门工作效率');
+        }
+
+        // 显示所有待办
+        function showAllTodos() {
+            const todoList = `
+待办事项详情：
+
+紧急 (2项):
+• 合同审批逾期 - 医疗设备采购合同 (逾期2天)
+• 档案归还超期 - 人事档案-张三 (逾期3天)
+
+重要 (3项):
+• 档案借阅审批 - 财务报表审批 (今日截止)
+• 新合同待审 - 场地租赁合同
+• 新用户待激活 - 2个账号
+
+一般 (12项):
+• 各类文档审核、权限调整等...
+            `;
+            alert(todoList);
+        }
+
+        // 显示历史记录
+        function showHistory() {
+            alert('最近访问记录：\n\n今天：\n• 医疗设备采购合同\n• 学术活动申请档案\n\n昨天：\n• 用户权限管理\n• 财务报表审批\n\n本周：\n• 档案分类设置\n• 合同执行台账');
+        }
+
+        // 初始化图表
+        document.addEventListener('DOMContentLoaded', function() {
+            initDepartmentChart();
+            initWorkflowChart();
+            updateRealTimeData();
+            
+            // 每30秒更新一次数据
+            setInterval(updateRealTimeData, 30000);
+        });
+
+        // 部门活动统计图表
+        function initDepartmentChart() {
+            const ctx = document.getElementById('departmentChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['行政部', '财务部', '学术部', '人事部', '信息部'],
+                    datasets: [{
+                        data: [126, 89, 156, 67, 42],
+                        backgroundColor: [
+                            '#10b981',
+                            '#3b82f6', 
+                            '#f59e0b',
+                            '#ef4444',
+                            '#8b5cf6'
+                        ],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 20,
+                                usePointStyle: true
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 工作流程统计图表
+        function initWorkflowChart() {
+            const ctx = document.getElementById('workflowChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: ['周一', '周二', '周三', '周四', '周五', '周六', '周日'],
+                    datasets: [{
+                        label: '已完成',
+                        data: [12, 15, 8, 11, 18, 6, 4],
+                        borderColor: '#10b981',
+                        backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }, {
+                        label: '待处理',
+                        data: [3, 2, 5, 1, 2, 1, 3],
+                        borderColor: '#f59e0b',
+                        backgroundColor: 'rgba(245, 158, 11, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }, {
+                        label: '逾期',
+                        data: [1, 0, 2, 1, 0, 0, 1],
+                        borderColor: '#ef4444',
+                        backgroundColor: 'rgba(239, 68, 68, 0.1)',
+                        tension: 0.4,
+                        fill: true
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: {
+                                usePointStyle: true,
+                                padding: 20
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: {
+                                color: '#f3f4f6'
+                            }
+                        },
+                        x: {
+                            grid: {
+                                display: false
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 更新实时数据
+        function updateRealTimeData() {
+            console.log('数据已更新:', new Date().toLocaleTimeString());
+            
+            // 这里可以添加实际的数据更新逻辑
+            // 例如通过API获取最新的统计数据
+        }
+
+        // 添加键盘快捷键支持
+        document.addEventListener('keydown', function(e) {
+            if (e.ctrlKey || e.metaKey) {
+                switch(e.key) {
+                    case '1':
+                        e.preventDefault();
+                        navigateToPage('archive-list.html');
+                        break;
+                    case '2':
+                        e.preventDefault();
+                        navigateToPage('contract-list.html');
+                        break;
+                    case '3':
+                        e.preventDefault();
+                        navigateToPage('archive-borrow.html');
+                        break;
+                    case '4':
+                        e.preventDefault();
+                        navigateToPage('user-management.html');
+                        break;
+                }
+            }
+        });
+    </script>
+</body>
+</html> 

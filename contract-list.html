@@ -1,0 +1,928 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>合同管理</title>
+    <link href="https://cdn.staticfile.org/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="modern-design-system.css" rel="stylesheet">
+    <style>
+        /* 强制设置乳白色背景 */
+        html, body {
+            background-color: #faf9f7 !important;
+        }
+        
+        body {
+            margin: 0;
+            padding: var(--space-xl);
+            font-family: var(--font-sans);
+        }
+
+        /* 筛选区域 */
+        .filter-section {
+            background: white;
+            border-radius: var(--radius-xl);
+            padding: var(--space-xl);
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--gray-100);
+            margin-bottom: var(--space-xl);
+        }
+
+        .filter-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: var(--space-lg);
+            margin-bottom: var(--space-lg);
+        }
+
+        .search-section {
+            display: flex;
+            gap: var(--space-md);
+            align-items: end;
+        }
+
+        .search-input-wrapper {
+            flex: 1;
+            position: relative;
+        }
+
+        .search-icon {
+            position: absolute;
+            left: var(--space-md);
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--gray-400);
+            font-size: 16px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: var(--space-md) var(--space-md) var(--space-md) 3rem;
+            border: 2px solid var(--gray-200);
+            border-radius: var(--radius-lg);
+            font-size: 14px;
+            transition: all 0.2s ease;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: var(--primary-500);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        /* 操作栏 */
+        .action-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: var(--space-lg);
+            flex-wrap: wrap;
+            gap: var(--space-md);
+        }
+
+        .action-left {
+            display: flex;
+            align-items: center;
+            gap: var(--space-lg);
+        }
+
+        .action-right {
+            display: flex;
+            align-items: center;
+            gap: var(--space-md);
+        }
+
+        .batch-actions {
+            display: flex;
+            gap: var(--space-sm);
+        }
+
+        /* 表格样式增强 */
+        .table-wrapper {
+            background: white;
+            border-radius: var(--radius-xl);
+            overflow: hidden;
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--gray-100);
+        }
+
+        .modern-table {
+            width: 100%;
+        }
+
+        .modern-table th {
+            background: var(--gray-50);
+            padding: var(--space-lg);
+            text-align: left;
+            font-weight: 600;
+            color: var(--gray-700);
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 1px solid var(--gray-200);
+        }
+
+        .modern-table td {
+            padding: var(--space-lg);
+            border-bottom: 1px solid var(--gray-100);
+            font-size: 14px;
+            vertical-align: middle;
+        }
+
+        .modern-table tbody tr {
+            transition: all 0.2s ease;
+        }
+
+        .modern-table tbody tr:hover {
+            background: var(--gray-50);
+            transform: scale(1.001);
+        }
+
+        .modern-table tbody tr:last-child td {
+            border-bottom: none;
+        }
+
+        /* 合同编号链接样式 */
+        .contract-id {
+            color: var(--primary-600);
+            font-weight: 600;
+            text-decoration: none;
+            cursor: pointer;
+            transition: color 0.2s ease;
+        }
+
+        .contract-id:hover {
+            color: var(--primary-700);
+            text-decoration: underline;
+        }
+
+        /* 金额样式 */
+        .amount {
+            font-weight: 600;
+            color: var(--gray-900);
+        }
+
+        /* 操作按钮 */
+        .action-buttons {
+            display: flex;
+            gap: var(--space-sm);
+        }
+
+        .action-btn {
+            padding: 6px 12px;
+            border-radius: var(--radius-md);
+            font-size: 12px;
+            font-weight: 500;
+            border: none;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            text-decoration: none;
+        }
+
+        .action-btn.view {
+            background: var(--primary-100);
+            color: var(--primary-700);
+        }
+
+        .action-btn.view:hover {
+            background: var(--primary-200);
+        }
+
+        .action-btn.edit {
+            background: #f0f9ff;
+            color: #0369a1;
+        }
+
+        .action-btn.edit:hover {
+            background: #e0f2fe;
+        }
+
+        .action-btn.approve {
+            background: #fff7ed;
+            color: #c2410c;
+        }
+
+        .action-btn.approve:hover {
+            background: #ffedd5;
+        }
+
+        .action-btn.execute {
+            background: #f3e8ff;
+            color: #7c3aed;
+        }
+
+        .action-btn.execute:hover {
+            background: #ede9fe;
+        }
+
+        .action-btn.delete {
+            background: #fef2f2;
+            color: #dc2626;
+        }
+
+        .action-btn.delete:hover {
+            background: #fee2e2;
+        }
+
+        /* 分页样式 */
+        .pagination {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-top: var(--space-xl);
+            padding: var(--space-lg) 0;
+        }
+
+        .pagination-info {
+            color: var(--gray-600);
+            font-size: 14px;
+        }
+
+        .pagination-controls {
+            display: flex;
+            gap: var(--space-xs);
+        }
+
+        .page-btn {
+            padding: var(--space-sm) var(--space-md);
+            border: 1px solid var(--gray-300);
+            border-radius: var(--radius-md);
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            background: white;
+            color: var(--gray-600);
+        }
+
+        .page-btn:hover {
+            background: var(--gray-50);
+            border-color: var(--gray-400);
+        }
+
+        .page-btn.active {
+            background: var(--primary-600);
+            border-color: var(--primary-600);
+            color: white;
+        }
+
+        .page-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        /* 响应式设计 */
+        @media (max-width: 1200px) {
+            .filter-grid {
+                grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            }
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: var(--space-md);
+            }
+
+            .filter-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .search-section {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .action-bar {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .table-wrapper {
+                overflow-x: auto;
+            }
+
+            .modern-table {
+                min-width: 800px;
+            }
+        }
+
+        /* 加载动画 */
+        .loading {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: var(--space-xl);
+            color: var(--gray-500);
+        }
+
+        .spinner {
+            border: 2px solid var(--gray-200);
+            border-top: 2px solid var(--primary-600);
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            animation: spin 1s linear infinite;
+            margin-right: var(--space-sm);
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* 页面进入动画 */
+        .fade-in {
+            animation: fadeIn 0.6s ease forwards;
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="fade-in">
+        <!-- 页面头部 -->
+        <div class="flex justify-between items-center mb-6">
+            <div>
+                <h1 class="text-2xl font-bold text-gray-900">合同管理</h1>
+                <p class="text-gray-600 mt-1">管理和追踪所有合同信息</p>
+            </div>
+            <button onclick="openCreateModal()" class="btn btn-gradient">
+                <i class="fas fa-plus"></i>
+                <span>新建合同</span>
+            </button>
+        </div>
+
+        <!-- 筛选区域 -->
+        <div class="filter-section">
+            <div class="filter-grid">
+                <div class="form-group">
+                    <label class="form-label">合同状态</label>
+                    <select class="form-control" id="statusFilter" onchange="filterContracts()">
+                        <option value="">全部状态</option>
+                        <option value="draft">草稿</option>
+                        <option value="pending">待审批</option>
+                        <option value="approved">已审批</option>
+                        <option value="executing">执行中</option>
+                        <option value="completed">已完成</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">合同类型</label>
+                    <select class="form-control" id="typeFilter" onchange="filterContracts()">
+                        <option value="">全部类型</option>
+                        <option value="service">服务合同</option>
+                        <option value="purchase">采购合同</option>
+                        <option value="lease">租赁合同</option>
+                        <option value="cooperation">合作协议</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">签约日期</label>
+                    <input type="date" class="form-control" id="dateFilter" onchange="filterContracts()">
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">金额范围</label>
+                    <select class="form-control" id="amountFilter" onchange="filterContracts()">
+                        <option value="">全部金额</option>
+                        <option value="0-10">10万以下</option>
+                        <option value="10-50">10-50万</option>
+                        <option value="50-100">50-100万</option>
+                        <option value="100+">100万以上</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="search-section">
+                <div class="search-input-wrapper">
+                    <i class="search-icon fas fa-search"></i>
+                    <input type="text" 
+                           class="search-input" 
+                           placeholder="搜索合同名称、编号或签约方..." 
+                           id="searchInput"
+                           onkeypress="handleSearchKeypress(event)"
+                           oninput="handleSearchInput()">
+                </div>
+                <button class="btn btn-primary" onclick="searchContracts()">
+                    <i class="fas fa-search"></i>
+                    <span>搜索</span>
+                </button>
+                <button class="btn btn-ghost" onclick="resetFilters()">
+                    <i class="fas fa-redo"></i>
+                    <span>重置</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- 操作栏 -->
+        <div class="action-bar">
+            <div class="action-left">
+                <span class="text-gray-600">共找到 <span class="font-semibold text-gray-900" id="totalCount">156</span> 个合同</span>
+                <div class="flex items-center gap-2">
+                    <input type="checkbox" id="selectAll" class="rounded border-gray-300" onchange="toggleSelectAll()">
+                    <label for="selectAll" class="text-sm text-gray-600">全选</label>
+                </div>
+            </div>
+            
+            <div class="action-right">
+                <div class="batch-actions">
+                    <button onclick="batchExport()" class="btn btn-sm btn-outline" style="background: #f0fdf4; color: #15803d; border-color: #16a34a;">
+                        <i class="fas fa-download"></i>
+                        <span>批量导出</span>
+                    </button>
+                    <button onclick="openBatchApprovalModal()" class="btn btn-sm btn-outline" style="background: #fff7ed; color: #c2410c; border-color: #ea580c;">
+                        <i class="fas fa-check"></i>
+                        <span>批量审批</span>
+                    </button>
+                </div>
+                <div class="flex items-center gap-2 text-sm text-gray-600">
+                    <span>每页</span>
+                    <select class="form-control" style="width: auto; min-width: 70px;" onchange="changePageSize(this.value)">
+                        <option value="10">10</option>
+                        <option value="20">20</option>
+                        <option value="50">50</option>
+                    </select>
+                    <span>条</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- 合同列表表格 -->
+        <div class="table-wrapper">
+            <table class="modern-table" id="contractTable">
+                <thead>
+                    <tr>
+                        <th style="width: 50px;">
+                            <input type="checkbox" class="rounded border-gray-300" onchange="toggleSelectAll()">
+                        </th>
+                        <th>合同编号</th>
+                        <th>合同名称</th>
+                        <th>合同类型</th>
+                        <th>签约方</th>
+                        <th>合同金额</th>
+                        <th>签约日期</th>
+                        <th>状态</th>
+                        <th style="width: 180px;">操作</th>
+                    </tr>
+                </thead>
+                <tbody id="contractTableBody">
+                    <tr>
+                        <td><input type="checkbox" class="row-checkbox rounded border-gray-300" value="HT-2024-001"></td>
+                        <td><a href="#" class="contract-id" onclick="viewContract('HT-2024-001')">HT-2024-001</a></td>
+                        <td>2024年度学术会议服务合同</td>
+                        <td><span class="text-gray-600">服务合同</span></td>
+                        <td><span class="text-gray-600">北京会议服务有限公司</span></td>
+                        <td><span class="amount">¥ 380,000</span></td>
+                        <td><span class="text-gray-600">2024-01-15</span></td>
+                        <td><span class="badge badge-info">执行中</span></td>
+                        <td>
+                            <div class="action-buttons">
+                                <button class="action-btn view" onclick="viewContract('HT-2024-001')" title="查看详情">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                                <button class="action-btn edit" onclick="editContract('HT-2024-001')" title="编辑合同">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button class="action-btn execute" onclick="executeContract('HT-2024-001')" title="执行合同">
+                                    <i class="fas fa-play"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    
+                    <tr>
+                        <td><input type="checkbox" class="row-checkbox rounded border-gray-300" value="HT-2024-002"></td>
+                        <td><a href="#" class="contract-id" onclick="viewContract('HT-2024-002')">HT-2024-002</a></td>
+                        <td>医疗设备采购合同</td>
+                        <td><span class="text-gray-600">采购合同</span></td>
+                        <td><span class="text-gray-600">上海医疗器械有限公司</span></td>
+                        <td><span class="amount">¥ 1,250,000</span></td>
+                        <td><span class="text-gray-600">2024-02-20</span></td>
+                        <td><span class="badge badge-warning">待审批</span></td>
+                        <td>
+                            <div class="action-buttons">
+                                <button class="action-btn view" onclick="viewContract('HT-2024-002')" title="查看详情">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                                <button class="action-btn edit" onclick="editContract('HT-2024-002')" title="编辑合同">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button class="action-btn approve" onclick="approveContract('HT-2024-002')" title="审批合同">
+                                    <i class="fas fa-check"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    
+                    <tr>
+                        <td><input type="checkbox" class="row-checkbox rounded border-gray-300" value="HT-2024-003"></td>
+                        <td><a href="#" class="contract-id" onclick="viewContract('HT-2024-003')">HT-2024-003</a></td>
+                        <td>办公场地租赁合同</td>
+                        <td><span class="text-gray-600">租赁合同</span></td>
+                        <td><span class="text-gray-600">中关村物业管理公司</span></td>
+                        <td><span class="amount">¥ 560,000</span></td>
+                        <td><span class="text-gray-600">2024-03-01</span></td>
+                        <td><span class="badge badge-success">已审批</span></td>
+                        <td>
+                            <div class="action-buttons">
+                                <button class="action-btn view" onclick="viewContract('HT-2024-003')" title="查看详情">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                                <button class="action-btn edit" onclick="editContract('HT-2024-003')" title="编辑合同">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button class="action-btn execute" onclick="executeContract('HT-2024-003')" title="执行合同">
+                                    <i class="fas fa-play"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    
+                    <tr>
+                        <td><input type="checkbox" class="row-checkbox rounded border-gray-300" value="HT-2024-004"></td>
+                        <td><a href="#" class="contract-id" onclick="viewContract('HT-2024-004')">HT-2024-004</a></td>
+                        <td>学术期刊合作协议</td>
+                        <td><span class="text-gray-600">合作协议</span></td>
+                        <td><span class="text-gray-600">中华医学杂志社</span></td>
+                        <td><span class="amount">¥ 180,000</span></td>
+                        <td><span class="text-gray-600">2024-03-15</span></td>
+                        <td><span class="badge badge-secondary">已完成</span></td>
+                        <td>
+                            <div class="action-buttons">
+                                <button class="action-btn view" onclick="viewContract('HT-2024-004')" title="查看详情">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                                <button class="action-btn edit" onclick="archiveContract('HT-2024-004')" title="归档">
+                                    <i class="fas fa-archive"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                    
+                    <tr>
+                        <td><input type="checkbox" class="row-checkbox rounded border-gray-300" value="HT-2024-005"></td>
+                        <td><a href="#" class="contract-id" onclick="viewContract('HT-2024-005')">HT-2024-005</a></td>
+                        <td>培训服务合同</td>
+                        <td><span class="text-gray-600">服务合同</span></td>
+                        <td><span class="text-gray-600">教育培训机构</span></td>
+                        <td><span class="amount">¥ 95,000</span></td>
+                        <td><span class="text-gray-600">2024-04-01</span></td>
+                        <td><span class="badge badge-secondary">草稿</span></td>
+                        <td>
+                            <div class="action-buttons">
+                                <button class="action-btn view" onclick="viewContract('HT-2024-005')" title="查看详情">
+                                    <i class="fas fa-eye"></i>
+                                </button>
+                                <button class="action-btn edit" onclick="editContract('HT-2024-005')" title="编辑合同">
+                                    <i class="fas fa-edit"></i>
+                                </button>
+                                <button class="action-btn delete" onclick="deleteContract('HT-2024-005')" title="删除合同">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- 分页 -->
+        <div class="pagination">
+            <div class="pagination-info">
+                显示 <span id="pageStart">1</span>-<span id="pageEnd">10</span> 条，共 <span id="totalRecords">156</span> 条记录
+            </div>
+            <div class="pagination-controls" id="paginationControls">
+                <button class="page-btn" onclick="previousPage()" id="prevBtn">
+                    <i class="fas fa-chevron-left"></i>
+                </button>
+                <button class="page-btn active" onclick="goToPage(1)">1</button>
+                <button class="page-btn" onclick="goToPage(2)">2</button>
+                <button class="page-btn" onclick="goToPage(3)">3</button>
+                <span class="px-2 text-gray-400">...</span>
+                <button class="page-btn" onclick="goToPage(16)">16</button>
+                <button class="page-btn" onclick="nextPage()" id="nextBtn">
+                    <i class="fas fa-chevron-right"></i>
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 新建合同弹窗 -->
+    <div id="createModal" class="modal">
+        <div class="modal-content" style="width: 90%; max-width: 900px;">
+            <div class="modal-header">
+                <h3 class="modal-title">新建合同</h3>
+                <button onclick="closeModal('createModal')" class="modal-close">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="createContractForm">
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-lg);">
+                        <div class="form-group">
+                            <label class="form-label">合同名称 *</label>
+                            <input type="text" required class="form-control" placeholder="请输入合同名称">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">合同类型 *</label>
+                            <select required class="form-control">
+                                <option value="">请选择合同类型</option>
+                                <option value="service">服务合同</option>
+                                <option value="purchase">采购合同</option>
+                                <option value="lease">租赁合同</option>
+                                <option value="cooperation">合作协议</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">签约方 *</label>
+                            <input type="text" required class="form-control" placeholder="请输入签约方名称">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">合同金额 *</label>
+                            <div class="input-group">
+                                <span style="position: absolute; left: 12px; top: 50%; transform: translateY(-50%); color: var(--gray-500);">¥</span>
+                                <input type="number" required class="form-control" style="padding-left: 2rem;" placeholder="0.00">
+                            </div>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">签约日期 *</label>
+                            <input type="date" required class="form-control">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">履行期限</label>
+                            <input type="date" class="form-control">
+                        </div>
+                        <div class="form-group" style="grid-column: span 2;">
+                            <label class="form-label">合同描述</label>
+                            <textarea class="form-control" rows="4" placeholder="请输入合同详细描述..."></textarea>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button onclick="closeModal('createModal')" class="btn btn-ghost">取消</button>
+                <button onclick="saveContract()" class="btn btn-primary">保存</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 页面数据
+        let currentPage = 1;
+        let pageSize = 10;
+        let totalRecords = 156;
+        let contracts = []; // 这里可以从后端获取数据
+
+        // 页面加载完成
+        document.addEventListener('DOMContentLoaded', function() {
+            updatePagination();
+            // 可以在这里加载数据
+            // loadContractData();
+        });
+
+        // 搜索功能
+        function handleSearchKeypress(event) {
+            if (event.key === 'Enter') {
+                searchContracts();
+            }
+        }
+
+        function handleSearchInput() {
+            // 实时搜索，可以添加防抖
+            const query = document.getElementById('searchInput').value;
+            if (query.length === 0) {
+                // 重置搜索结果
+                filterContracts();
+            }
+        }
+
+        function searchContracts() {
+            const query = document.getElementById('searchInput').value.trim();
+            console.log('搜索合同:', query);
+            // 这里添加搜索逻辑
+            showLoadingState();
+            setTimeout(() => {
+                hideLoadingState();
+                // 更新搜索结果
+            }, 1000);
+        }
+
+        // 筛选功能
+        function filterContracts() {
+            const status = document.getElementById('statusFilter').value;
+            const type = document.getElementById('typeFilter').value;
+            const date = document.getElementById('dateFilter').value;
+            const amount = document.getElementById('amountFilter').value;
+            
+            console.log('筛选条件:', { status, type, date, amount });
+            // 这里添加筛选逻辑
+        }
+
+        // 重置筛选
+        function resetFilters() {
+            document.getElementById('statusFilter').value = '';
+            document.getElementById('typeFilter').value = '';
+            document.getElementById('dateFilter').value = '';
+            document.getElementById('amountFilter').value = '';
+            document.getElementById('searchInput').value = '';
+            filterContracts();
+        }
+
+        // 全选功能
+        function toggleSelectAll() {
+            const selectAll = document.getElementById('selectAll');
+            const checkboxes = document.querySelectorAll('.row-checkbox');
+            
+            checkboxes.forEach(checkbox => {
+                checkbox.checked = selectAll.checked;
+            });
+            
+            updateBatchActionState();
+        }
+
+        function updateBatchActionState() {
+            const checkedBoxes = document.querySelectorAll('.row-checkbox:checked');
+            const batchActions = document.querySelectorAll('.batch-actions button');
+            
+            batchActions.forEach(btn => {
+                btn.disabled = checkedBoxes.length === 0;
+                btn.style.opacity = checkedBoxes.length === 0 ? '0.5' : '1';
+            });
+        }
+
+        // 监听行复选框变化
+        document.addEventListener('change', function(e) {
+            if (e.target.classList.contains('row-checkbox')) {
+                updateBatchActionState();
+                
+                // 更新全选状态
+                const checkboxes = document.querySelectorAll('.row-checkbox');
+                const checkedBoxes = document.querySelectorAll('.row-checkbox:checked');
+                const selectAll = document.getElementById('selectAll');
+                
+                selectAll.checked = checkboxes.length === checkedBoxes.length;
+                selectAll.indeterminate = checkedBoxes.length > 0 && checkedBoxes.length < checkboxes.length;
+            }
+        });
+
+        // 分页功能
+        function updatePagination() {
+            const start = (currentPage - 1) * pageSize + 1;
+            const end = Math.min(currentPage * pageSize, totalRecords);
+            
+            document.getElementById('pageStart').textContent = start;
+            document.getElementById('pageEnd').textContent = end;
+            document.getElementById('totalRecords').textContent = totalRecords;
+            
+            // 更新分页按钮状态
+            const prevBtn = document.getElementById('prevBtn');
+            const nextBtn = document.getElementById('nextBtn');
+            
+            prevBtn.disabled = currentPage === 1;
+            nextBtn.disabled = currentPage === Math.ceil(totalRecords / pageSize);
+        }
+
+        function goToPage(page) {
+            currentPage = page;
+            updatePagination();
+            // 加载新页面数据
+            console.log('跳转到第', page, '页');
+        }
+
+        function previousPage() {
+            if (currentPage > 1) {
+                goToPage(currentPage - 1);
+            }
+        }
+
+        function nextPage() {
+            if (currentPage < Math.ceil(totalRecords / pageSize)) {
+                goToPage(currentPage + 1);
+            }
+        }
+
+        function changePageSize(size) {
+            pageSize = parseInt(size);
+            currentPage = 1;
+            updatePagination();
+            console.log('每页显示', size, '条');
+        }
+
+        // 合同操作功能
+        function viewContract(contractId) {
+            console.log('查看合同:', contractId);
+            // 跳转到合同详情页或打开详情弹窗
+        }
+
+        function editContract(contractId) {
+            console.log('编辑合同:', contractId);
+            // 跳转到编辑页面或打开编辑弹窗
+        }
+
+        function approveContract(contractId) {
+            console.log('审批合同:', contractId);
+            // 打开审批弹窗
+        }
+
+        function executeContract(contractId) {
+            console.log('执行合同:', contractId);
+            // 打开执行弹窗
+        }
+
+        function deleteContract(contractId) {
+            if (confirm('确定要删除此合同吗？此操作不可恢复。')) {
+                console.log('删除合同:', contractId);
+                // 执行删除操作
+            }
+        }
+
+        function archiveContract(contractId) {
+            console.log('归档合同:', contractId);
+            // 执行归档操作
+        }
+
+        // 批量操作
+        function batchExport() {
+            const selected = getSelectedContracts();
+            if (selected.length === 0) {
+                alert('请选择要导出的合同');
+                return;
+            }
+            console.log('批量导出合同:', selected);
+        }
+
+        function openBatchApprovalModal() {
+            const selected = getSelectedContracts();
+            if (selected.length === 0) {
+                alert('请选择要审批的合同');
+                return;
+            }
+            console.log('批量审批合同:', selected);
+        }
+
+        function getSelectedContracts() {
+            const checkboxes = document.querySelectorAll('.row-checkbox:checked');
+            return Array.from(checkboxes).map(cb => cb.value);
+        }
+
+        // 弹窗管理
+        function openCreateModal() {
+            document.getElementById('createModal').classList.add('show');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('show');
+        }
+
+        function saveContract() {
+            const form = document.getElementById('createContractForm');
+            if (form.checkValidity()) {
+                console.log('保存合同');
+                closeModal('createModal');
+                // 这里添加保存逻辑
+            } else {
+                form.reportValidity();
+            }
+        }
+
+        // 加载状态
+        function showLoadingState() {
+            const tbody = document.getElementById('contractTableBody');
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="9" class="loading">
+                        <div class="spinner"></div>
+                        <span>正在加载...</span>
+                    </td>
+                </tr>
+            `;
+        }
+
+        function hideLoadingState() {
+            // 恢复表格内容
+            location.reload(); // 临时方案，实际应该重新渲染数据
+        }
+
+        // 点击弹窗外部关闭
+        document.addEventListener('click', function(e) {
+            if (e.target.classList.contains('modal')) {
+                e.target.classList.remove('show');
+            }
+        });
+
+        // 初始化批量操作状态
+        updateBatchActionState();
+    </script>
+</body>
+</html> 

@@ -1,0 +1,480 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>医学会管理平台</title>
+    <link href="https://cdn.staticfile.org/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="modern-design-system.css" rel="stylesheet">
+    <style>
+        /* 强制设置乳白色背景 */
+        html, body {
+            background-color: #faf9f7 !important;
+        }
+        
+        /* 页面特定样式 */
+        .sidebar-toggle {
+            display: none;
+            background: var(--primary-600);
+            color: white;
+            border: none;
+            padding: var(--space-md);
+            border-radius: var(--radius-lg);
+            cursor: pointer;
+            font-size: 16px;
+            transition: all 0.2s ease;
+        }
+
+        .sidebar-toggle:hover {
+            background: var(--primary-700);
+        }
+
+        .mobile-overlay {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            z-index: 999;
+        }
+
+        .mobile-overlay.show {
+            display: block;
+        }
+
+        .search-box {
+            position: relative;
+            max-width: 400px;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: var(--space-sm) var(--space-md) var(--space-sm) 3rem;
+            border: 2px solid var(--gray-200);
+            border-radius: var(--radius-lg);
+            font-size: 14px;
+            transition: all 0.2s ease;
+            background: var(--gray-50);
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: var(--primary-500);
+            background: white;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: var(--space-md);
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--gray-400);
+            font-size: 16px;
+        }
+
+        .breadcrumb {
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+            color: var(--gray-500);
+            font-size: 14px;
+            margin-top: var(--space-xs);
+        }
+
+        .breadcrumb-separator {
+            color: var(--gray-300);
+        }
+
+        .content-frame {
+            background: white;
+            border-radius: var(--radius-xl);
+            box-shadow: var(--shadow-sm);
+            overflow: hidden;
+            border: 1px solid var(--gray-100);
+            min-height: calc(100vh - 140px);
+        }
+
+        /* 移动端样式 */
+        @media (max-width: 1024px) {
+            .sidebar-toggle {
+                display: block;
+            }
+
+            .search-box {
+                max-width: 200px;
+            }
+
+            .page-title {
+                font-size: 20px;
+            }
+
+            .header-content {
+                gap: var(--space-md);
+            }
+        }
+
+        @media (max-width: 768px) {
+            .search-box {
+                display: none;
+            }
+
+            .user-info {
+                display: none;
+            }
+
+            .header-content {
+                justify-content: space-between;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!-- 移动端遮罩层 -->
+    <div class="mobile-overlay" id="mobileOverlay" onclick="closeMobileSidebar()"></div>
+
+    <!-- 现代化侧边栏 -->
+    <aside class="modern-sidebar" id="sidebar">
+        <!-- 侧边栏头部 -->
+        <div class="sidebar-header">
+            <div class="logo-container">
+                <div class="logo-icon">
+                    <i class="fas fa-hospital-user"></i>
+                </div>
+                <div>
+                    <h1 class="logo-text">医学会管理平台</h1>
+                    <p class="text-white" style="opacity: 0.8; font-size: 12px; margin-top: 2px;">Medical Association</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 导航菜单 -->
+        <nav class="modern-nav">
+            <div class="nav-item">
+                <a href="#" class="nav-link active" onclick="loadPage('dashboard.html')" data-page="dashboard">
+                    <i class="nav-icon fas fa-tachometer-alt"></i>
+                    <span class="nav-text">数据仪表板</span>
+                </a>
+            </div>
+            
+            <div class="nav-item" id="contractMenu">
+                <a href="#" class="nav-link" onclick="toggleSubmenu('contractMenu')" data-page="contract">
+                    <i class="nav-icon fas fa-file-contract"></i>
+                    <span class="nav-text">合同管理</span>
+                    <i class="nav-arrow fas fa-chevron-right"></i>
+                </a>
+                <div class="nav-submenu" id="contractSubmenu">
+                    <div class="submenu-item" onclick="loadPage('contract-management.html')" data-page="contract-management">
+                        <i class="fas fa-tachometer-alt mr-3"></i>合同管理系统
+                    </div>
+                    <div class="submenu-item" onclick="loadPage('contract-list.html')" data-page="contract-list">
+                        <i class="fas fa-list mr-3"></i>合同列表
+                    </div>
+                    <div class="submenu-item" onclick="loadPage('contract-approval.html')" data-page="contract-approval">
+                        <i class="fas fa-check-circle mr-3"></i>合同审批
+                    </div>
+                    <div class="submenu-item" onclick="loadPage('contract-preview.html')" data-page="contract-preview">
+                        <i class="fas fa-eye mr-3"></i>合同预览
+                    </div>
+                    <div class="submenu-item" onclick="loadPage('contract-ledger.html')" data-page="contract-ledger">
+                        <i class="fas fa-table mr-3"></i>合同台账
+                    </div>
+                </div>
+            </div>
+            
+            <div class="nav-item" id="archiveMenu">
+                <a href="#" class="nav-link" onclick="toggleSubmenu('archiveMenu')" data-page="archive">
+                    <i class="nav-icon fas fa-archive"></i>
+                    <span class="nav-text">档案管理</span>
+                    <i class="nav-arrow fas fa-chevron-right"></i>
+                </a>
+                <div class="nav-submenu" id="archiveSubmenu">
+                    <div class="submenu-item" onclick="loadPage('archive-list.html')" data-page="archive-list">
+                        <i class="fas fa-list mr-3"></i>档案列表
+                    </div>
+                    <div class="submenu-item" onclick="loadPage('archive-borrow.html')" data-page="archive-borrow">
+                        <i class="fas fa-hand-holding mr-3"></i>档案借阅
+                    </div>
+                    <div class="submenu-item" onclick="loadPage('archive-category.html')" data-page="archive-category">
+                        <i class="fas fa-sitemap mr-3"></i>分类管理
+                    </div>
+                </div>
+            </div>
+            
+            <div class="nav-item" id="supervisionMenu">
+                <a href="#" class="nav-link" onclick="toggleSubmenu('supervisionMenu')" data-page="supervision">
+                    <i class="nav-icon fas fa-tasks"></i>
+                    <span class="nav-text">督办管理</span>
+                    <i class="nav-arrow fas fa-chevron-right"></i>
+                </a>
+                <div class="nav-submenu" id="supervisionSubmenu">
+                    <div class="submenu-item" onclick="loadPage('supervision-home.html')" data-page="supervision-home">
+                        <i class="fas fa-home mr-3"></i>督办首页
+                    </div>
+                    <div class="submenu-item" onclick="loadPage('supervision-create.html')" data-page="supervision-create">
+                        <i class="fas fa-plus mr-3"></i>新建督办
+                    </div>
+                    <div class="submenu-item" onclick="loadPage('supervision-approval.html')" data-page="supervision-approval">
+                        <i class="fas fa-check-circle mr-3"></i>审批中心
+                    </div>
+                    <div class="submenu-item" onclick="loadPage('supervision-statistics.html')" data-page="supervision-statistics">
+                        <i class="fas fa-chart-pie mr-3"></i>统计分析
+                    </div>
+                    <div class="submenu-item" onclick="loadPage('supervision-admin.html')" data-page="supervision-admin">
+                        <i class="fas fa-cog mr-3"></i>后台管理
+                    </div>
+                </div>
+            </div>
+            
+            <div class="nav-item">
+                <a href="#" class="nav-link" onclick="loadPage('user-management.html')" data-page="user-management">
+                    <i class="nav-icon fas fa-users"></i>
+                    <span class="nav-text">用户管理</span>
+                </a>
+            </div>
+            
+            <div class="nav-item">
+                <a href="#" class="nav-link" onclick="loadPage('signature-pad.html')" data-page="signature">
+                    <i class="nav-icon fas fa-signature"></i>
+                    <span class="nav-text">电子签名</span>
+                </a>
+            </div>
+            
+            <div class="nav-item">
+                <a href="#" class="nav-link" onclick="loadPage('system-settings.html')" data-page="settings">
+                    <i class="nav-icon fas fa-cog"></i>
+                    <span class="nav-text">系统设置</span>
+                </a>
+            </div>
+        </nav>
+    </aside>
+
+    <!-- 主内容区域 -->
+    <main class="modern-main" id="mainContent">
+        <!-- 现代化顶部导航栏 -->
+        <header class="modern-header">
+            <div class="header-content">
+                <div class="flex items-center gap-4">
+                    <button class="sidebar-toggle" onclick="toggleMobileSidebar()">
+                        <i class="fas fa-bars"></i>
+                    </button>
+                    <div>
+                        <h1 class="page-title" id="pageTitle">数据仪表板</h1>
+                        <div class="breadcrumb" id="breadcrumb">
+                            <span>首页</span>
+                            <span class="breadcrumb-separator">/</span>
+                            <span id="currentPage">概览</span>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="user-section">
+                    <!-- 搜索框 -->
+                    <div class="search-box">
+                        <div class="input-group">
+                            <i class="search-icon fas fa-search"></i>
+                            <input type="text" class="search-input" placeholder="搜索功能、合同、档案...">
+                        </div>
+                    </div>
+
+                    <!-- 通知铃铛 -->
+                    <div class="notification-bell">
+                        <i class="fas fa-bell"></i>
+                        <div class="notification-badge">3</div>
+                    </div>
+
+                    <!-- 用户信息 -->
+                    <div class="user-profile">
+                        <div class="user-avatar">李</div>
+                        <div class="user-info">
+                            <div class="user-name">李管理员</div>
+                            <div class="user-role">超级管理员</div>
+                        </div>
+                        <i class="fas fa-chevron-down text-gray-400"></i>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- 内容框架 -->
+        <div style="padding: var(--space-xl);">
+            <div class="content-frame">
+                <iframe id="contentFrame" src="dashboard.html" style="width: 100%; border: none; min-height: calc(100vh - 140px);">
+                </iframe>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        // 页面标题映射
+        const pageTitles = {
+            'dashboard': '数据仪表板',
+            'contract-management': '合同管理系统',
+            'contract-list': '合同列表',
+            'contract-approval': '合同审批', 
+            'contract-preview': '合同预览',
+            'contract-ledger': '合同台账',
+            'archive-list': '档案列表',
+            'archive-borrow': '档案借阅',
+            'archive-category': '分类管理',
+            'supervision-home': '督办首页',
+            'supervision-create': '新建督办',
+            'supervision-approval': '审批中心',
+            'supervision-statistics': '统计分析',
+            'supervision-admin': '后台管理',
+            'user-management': '用户管理',
+            'signature': '电子签名',
+            'settings': '系统设置'
+        };
+
+        // 页面路径映射
+        const pagePaths = {
+            'dashboard': '首页 / 概览',
+            'contract-management': '合同管理 / 合同管理系统',
+            'contract-list': '合同管理 / 合同列表',
+            'contract-approval': '合同管理 / 合同审批',
+            'contract-preview': '合同管理 / 合同预览',
+            'contract-ledger': '合同管理 / 合同台账',
+            'archive-list': '档案管理 / 档案列表',
+            'archive-borrow': '档案管理 / 档案借阅',
+            'archive-category': '档案管理 / 分类管理',
+            'supervision-home': '督办管理 / 督办首页',
+            'supervision-create': '督办管理 / 新建督办',
+            'supervision-approval': '督办管理 / 审批中心',
+            'supervision-statistics': '督办管理 / 统计分析',
+            'supervision-admin': '督办管理 / 后台管理',
+            'user-management': '系统管理 / 用户管理',
+            'signature': '工具 / 电子签名',
+            'settings': '系统管理 / 系统设置'
+        };
+
+        // 加载页面
+        function loadPage(url) {
+            const iframe = document.getElementById('contentFrame');
+            iframe.src = url;
+            
+            // 提取页面标识
+            const pageId = url.replace('.html', '');
+            
+            // 更新页面标题和面包屑
+            updatePageInfo(pageId);
+            
+            // 更新导航状态
+            updateNavigation(pageId);
+        }
+
+        // 更新页面信息
+        function updatePageInfo(pageId) {
+            const title = pageTitles[pageId] || '医学会管理平台';
+            const path = pagePaths[pageId] || '首页 / 概览';
+            
+            document.getElementById('pageTitle').textContent = title;
+            document.getElementById('breadcrumb').innerHTML = path.replace(' / ', ' <span class="breadcrumb-separator">/</span> ');
+            document.title = title + ' - 医学会管理平台';
+        }
+
+        // 更新导航状态
+        function updateNavigation(pageId) {
+            // 移除所有活动状态
+            document.querySelectorAll('.nav-link, .submenu-item').forEach(item => {
+                item.classList.remove('active');
+            });
+
+            // 查找并激活当前页面的导航项
+            const navItem = document.querySelector(`[data-page="${pageId}"]`);
+            if (navItem) {
+                navItem.classList.add('active');
+                
+                // 如果是子菜单项，展开父菜单
+                const parentSubmenu = navItem.closest('.nav-submenu');
+                if (parentSubmenu) {
+                    const parentNavItem = parentSubmenu.closest('.nav-item');
+                    parentNavItem.classList.add('expanded');
+                    parentSubmenu.classList.add('expanded');
+                    parentNavItem.querySelector('.nav-link').classList.add('active');
+                }
+            }
+        }
+
+        // 切换子菜单
+        function toggleSubmenu(menuId) {
+            const menuItem = document.getElementById(menuId);
+            const submenu = menuItem.querySelector('.nav-submenu');
+            const arrow = menuItem.querySelector('.nav-arrow');
+            
+            if (menuItem.classList.contains('expanded')) {
+                menuItem.classList.remove('expanded');
+                submenu.classList.remove('expanded');
+            } else {
+                // 关闭其他子菜单
+                document.querySelectorAll('.nav-item.expanded').forEach(item => {
+                    if (item.id !== menuId) {
+                        item.classList.remove('expanded');
+                        item.querySelector('.nav-submenu').classList.remove('expanded');
+                    }
+                });
+                
+                menuItem.classList.add('expanded');
+                submenu.classList.add('expanded');
+            }
+        }
+
+        // 移动端侧边栏控制
+        function toggleMobileSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('mobileOverlay');
+            
+            sidebar.classList.toggle('mobile-open');
+            overlay.classList.toggle('show');
+        }
+
+        function closeMobileSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('mobileOverlay');
+            
+            sidebar.classList.remove('mobile-open');
+            overlay.classList.remove('show');
+        }
+
+        // 侧边栏折叠功能（桌面端）
+        function toggleSidebar() {
+            const sidebar = document.getElementById('sidebar');
+            sidebar.classList.toggle('collapsed');
+        }
+
+        // 搜索功能
+        document.querySelector('.search-input').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                const query = this.value.trim();
+                if (query) {
+                    // 这里可以实现搜索功能
+                    console.log('搜索:', query);
+                }
+            }
+        });
+
+        // 页面加载完成后初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            // 初始化页面状态
+            updatePageInfo('dashboard');
+            updateNavigation('dashboard');
+            
+            // 监听窗口大小变化
+            window.addEventListener('resize', function() {
+                if (window.innerWidth > 1024) {
+                    closeMobileSidebar();
+                }
+            });
+        });
+
+        // 监听iframe加载完成事件，确保样式正确应用
+        document.getElementById('contentFrame').addEventListener('load', function() {
+            // 可以在这里添加iframe加载后的处理逻辑
+            console.log('页面加载完成');
+        });
+    </script>
+</body>
+</html> 

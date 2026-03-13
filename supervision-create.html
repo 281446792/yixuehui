@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>新建督办 - 医学会管理平台</title>
+    <link href="https://cdn.staticfile.org/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Noto+Sans+SC:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="modern-design-system.css" rel="stylesheet">
+    <style>
+        html, body {
+            background-color: #faf9f7 !important;
+        }
+
+        body {
+            margin: 0;
+            padding: 0;
+            font-family: var(--font-sans);
+        }
+
+        .page-container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: var(--space-xl);
+        }
+
+        .page-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: var(--space-xl);
+        }
+
+        .page-title {
+            font-size: 28px;
+            font-weight: 700;
+            color: var(--gray-800);
+            margin: 0;
+        }
+
+        .breadcrumb {
+            color: var(--gray-500);
+            font-size: 14px;
+            margin-top: var(--space-xs);
+        }
+
+        .header-actions {
+            display: flex;
+            gap: var(--space-md);
+        }
+
+        .btn {
+            padding: var(--space-sm) var(--space-lg);
+            border-radius: var(--radius-lg);
+            border: none;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.3s ease;
+            display: inline-flex;
+            align-items: center;
+            gap: var(--space-sm);
+        }
+
+        .btn-primary {
+            background: var(--primary-600);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: var(--primary-700);
+            transform: translateY(-2px);
+            box-shadow: var(--shadow-md);
+        }
+
+        .btn-secondary {
+            background: white;
+            color: var(--gray-700);
+            border: 1px solid var(--gray-200);
+        }
+
+        .btn-secondary:hover {
+            background: var(--gray-50);
+            border-color: var(--gray-300);
+        }
+
+        .btn-success {
+            background: var(--success);
+            color: white;
+        }
+
+        .btn-success:hover {
+            background: #059669;
+        }
+
+        .btn-danger {
+            background: var(--danger);
+            color: white;
+        }
+
+        .btn-danger:hover {
+            background: #dc2626;
+        }
+
+        .form-container {
+            background: white;
+            border-radius: var(--radius-xl);
+            box-shadow: var(--shadow-sm);
+            border: 1px solid var(--gray-100);
+            overflow: hidden;
+        }
+
+        .form-section {
+            padding: var(--space-xl);
+            border-bottom: 1px solid var(--gray-100);
+        }
+
+        .form-section:last-child {
+            border-bottom: none;
+        }
+
+        .section-header {
+            display: flex;
+            align-items: center;
+            gap: var(--space-md);
+            margin-bottom: var(--space-lg);
+        }
+
+        .section-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: var(--radius-lg);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+        }
+
+        .section-icon.info { background: #dbeafe; color: #2563eb; }
+        .section-icon.user { background: #fef3c7; color: #d97706; }
+        .section-icon.time { background: #d1fae5; color: #059669; }
+        .section-icon.file { background: #fce7f3; color: #be185d; }
+
+        .section-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: var(--gray-800);
+            margin: 0;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: var(--space-lg);
+        }
+
+        .form-grid.three-cols {
+            grid-template-columns: repeat(3, 1fr);
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .form-group.full-width {
+            grid-column: span 2;
+        }
+
+        .form-group.three-cols {
+            grid-column: span 3;
+        }
+
+        .form-label {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--gray-600);
+            margin-bottom: var(--space-xs);
+        }
+
+        .form-label.required::after {
+            content: '*';
+            color: var(--danger);
+            margin-left: 4px;
+        }
+
+        .form-input {
+            padding: var(--space-sm) var(--space-md);
+            border: 1px solid var(--gray-200);
+            border-radius: var(--radius-md);
+            font-size: 14px;
+            transition: all 0.2s ease;
+        }
+
+        .form-input:focus {
+            outline: none;
+            border-color: var(--primary-500);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .form-input[readonly] {
+            background: var(--gray-50);
+            cursor: not-allowed;
+        }
+
+        .form-select {
+            padding: var(--space-sm) var(--space-md);
+            border: 1px solid var(--gray-200);
+            border-radius: var(--radius-md);
+            font-size: 14px;
+            background: white;
+            cursor: pointer;
+        }
+
+        .form-select:focus {
+            outline: none;
+            border-color: var(--primary-500);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .form-textarea {
+            padding: var(--space-md);
+            border: 1px solid var(--gray-200);
+            border-radius: var(--radius-md);
+            font-size: 14px;
+            font-family: inherit;
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .form-textarea:focus {
+            outline: none;
+            border-color: var(--primary-500);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+
+        .form-hint {
+            font-size: 12px;
+            color: var(--gray-500);
+            margin-top: var(--space-xs);
+        }
+
+        .radio-group {
+            display: flex;
+            gap: var(--space-lg);
+            flex-wrap: wrap;
+        }
+
+        .radio-item {
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+            cursor: pointer;
+        }
+
+        .radio-item input[type="radio"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        .checkbox-group {
+            display: flex;
+            gap: var(--space-lg);
+            flex-wrap: wrap;
+        }
+
+        .checkbox-item {
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+            cursor: pointer;
+        }
+
+        .checkbox-item input[type="checkbox"] {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        .file-upload {
+            border: 2px dashed var(--gray-300);
+            border-radius: var(--radius-lg);
+            padding: var(--space-xl);
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .file-upload:hover {
+            border-color: var(--primary-500);
+            background: var(--primary-50);
+        }
+
+        .file-upload-icon {
+            font-size: 32px;
+            color: var(--gray-400);
+            margin-bottom: var(--space-sm);
+        }
+
+        .file-upload-text {
+            color: var(--gray-600);
+            font-size: 14px;
+        }
+
+        .file-upload-hint {
+            color: var(--gray-400);
+            font-size: 12px;
+            margin-top: var(--space-xs);
+        }
+
+        .file-list {
+            margin-top: var(--space-md);
+        }
+
+        .file-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: var(--space-sm) var(--space-md);
+            background: var(--gray-50);
+            border-radius: var(--radius-md);
+            margin-bottom: var(--space-xs);
+        }
+
+        .file-info {
+            display: flex;
+            align-items: center;
+            gap: var(--space-sm);
+        }
+
+        .file-icon {
+            font-size: 16px;
+            color: var(--primary-500);
+        }
+
+        .file-name {
+            font-size: 13px;
+            color: var(--gray-700);
+        }
+
+        .file-size {
+            font-size: 12px;
+            color: var(--gray-500);
+        }
+
+        .file-remove {
+            color: var(--danger);
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .file-remove:hover {
+            color: #dc2626;
+        }
+
+        .stage-item {
+            background: var(--gray-50);
+            border-radius: var(--radius-lg);
+            padding: var(--space-md);
+            margin-bottom: var(--space-md);
+            border: 1px solid var(--gray-200);
+        }
+
+        .stage-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: var(--space-md);
+        }
+
+        .stage-title {
+            font-weight: 500;
+            color: var(--gray-700);
+        }
+
+        .stage-remove {
+            color: var(--danger);
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .stage-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: var(--space-md);
+        }
+
+        .add-stage-btn {
+            width: 100%;
+            padding: var(--space-md);
+            border: 2px dashed var(--gray-300);
+            border-radius: var(--radius-lg);
+            background: white;
+            color: var(--gray-600);
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        .add-stage-btn:hover {
+            border-color: var(--primary-500);
+            color: var(--primary-600);
+        }
+
+        .form-footer {
+            padding: var(--space-xl);
+            background: var(--gray-50);
+            border-top: 1px solid var(--gray-200);
+            display: flex;
+            justify-content: flex-end;
+            gap: var(--space-md);
+        }
+
+        .related-doc {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: var(--space-md);
+            background: var(--gray-50);
+            border-radius: var(--radius-md);
+            margin-bottom: var(--space-xs);
+        }
+
+        .doc-info {
+            display: flex;
+            align-items: center;
+            gap: var(--space-md);
+        }
+
+        .doc-icon {
+            width: 36px;
+            height: 36px;
+            border-radius: var(--radius-md);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+            background: #dbeafe;
+            color: #2563eb;
+        }
+
+        .doc-name {
+            font-size: 14px;
+            font-weight: 500;
+            color: var(--gray-700);
+        }
+
+        .doc-code {
+            font-size: 12px;
+            color: var(--gray-500);
+        }
+
+        .doc-remove {
+            color: var(--danger);
+            cursor: pointer;
+            font-size: 14px;
+        }
+
+        .add-doc-btn {
+            width: 100%;
+            padding: var(--space-md);
+            border: 2px dashed var(--gray-300);
+            border-radius: var(--radius-lg);
+            background: white;
+            color: var(--gray-600);
+            cursor: pointer;
+            font-size: 14px;
+            transition: all 0.3s ease;
+        }
+
+        .add-doc-btn:hover {
+            border-color: var(--primary-500);
+            color: var(--primary-600);
+        }
+
+        .priority-high { color: var(--danger); font-weight: 600; }
+        .priority-medium { color: var(--warning); font-weight: 600; }
+        .priority-low { color: var(--success); font-weight: 600; }
+
+        .input-group {
+            display: flex;
+            gap: var(--space-sm);
+        }
+
+        .input-group .form-input {
+            flex: 1;
+        }
+
+        .input-group .btn {
+            flex-shrink: 0;
+        }
+    </style>
+</head>
+<body>
+    <div class="page-container">
+        <div class="page-header">
+            <div>
+                <h1 class="page-title">新建督办任务</h1>
+                <div class="breadcrumb">首页 / 督办管理 / 新建督办</div>
+            </div>
+            <div class="header-actions">
+                <button class="btn btn-secondary" onclick="saveDraft()">
+                    <i class="fas fa-save"></i>
+                    保存草稿
+                </button>
+                <button class="btn btn-danger" onclick="cancelCreate()">
+                    <i class="fas fa-times"></i>
+                    取消
+                </button>
+            </div>
+        </div>
+
+        <form class="form-container" id="supervisionForm">
+            <div class="form-section">
+                <div class="section-header">
+                    <div class="section-icon info">
+                        <i class="fas fa-info-circle"></i>
+                    </div>
+                    <h2 class="section-title">核心信息</h2>
+                </div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label class="form-label required">督办名称</label>
+                        <input type="text" class="form-input" name="title" placeholder="请输入督办事项名称" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label required">督办类型</label>
+                        <select class="form-select" name="type" required>
+                            <option value="">请选择督办类型</option>
+                            <option value="1">领导批示</option>
+                            <option value="2">会议决议</option>
+                            <option value="3">工作部署</option>
+                            <option value="4">专项督办</option>
+                            <option value="5">其他</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label required">发起部门</label>
+                        <select class="form-select" name="dept" required>
+                            <option value="">请选择发起部门</option>
+                            <option value="1">办公室</option>
+                            <option value="2">财务部</option>
+                            <option value="3">人事部</option>
+                            <option value="4">业务部</option>
+                            <option value="5">技术部</option>
+                            <option value="6">安全办</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label required">发起人</label>
+                        <input type="text" class="form-input" name="creator" value="当前用户" readonly>
+                    </div>
+                    <div class="form-group full-width">
+                        <label class="form-label">任务目标</label>
+                        <textarea class="form-textarea" name="goal" placeholder="请输入督办任务的目标和目的"></textarea>
+                    </div>
+                    <div class="form-group full-width">
+                        <label class="form-label required">督办内容</label>
+                        <textarea class="form-textarea" name="content" placeholder="请详细描述督办事项的具体内容" required></textarea>
+                    </div>
+                    <div class="form-group full-width">
+                        <label class="form-label">关联业务事项</label>
+                        <div id="related-docs">
+                            <div class="related-doc">
+                                <div class="doc-info">
+                                    <div class="doc-icon">
+                                        <i class="fas fa-file-alt"></i>
+                                    </div>
+                                    <div>
+                                        <div class="doc-name">关于年度工作计划的通知</div>
+                                        <div class="doc-code">GW-2024-0032</div>
+                                    </div>
+                                </div>
+                                <div class="doc-remove" onclick="removeDoc(this)">
+                                    <i class="fas fa-times"></i>
+                                </div>
+                            </div>
+                        </div>
+                        <button type="button" class="add-doc-btn" onclick="addRelatedDoc()">
+                            <i class="fas fa-plus"></i>
+                            添加关联业务事项
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <div class="section-header">
+                    <div class="section-icon user">
+                        <i class="fas fa-users"></i>
+                    </div>
+                    <h2 class="section-title">责任分配</h2>
+                </div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label class="form-label required">主办部门</label>
+                        <select class="form-select" name="mainDept" required>
+                            <option value="">请选择主办部门</option>
+                            <option value="1">办公室</option>
+                            <option value="2">财务部</option>
+                            <option value="3">人事部</option>
+                            <option value="4">业务部</option>
+                            <option value="5">技术部</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label required">主办责任人</label>
+                        <div class="input-group">
+                            <input type="text" class="form-input" name="mainPerson" placeholder="请选择主办责任人" readonly>
+                            <button type="button" class="btn btn-secondary" onclick="selectPerson('main')">
+                                <i class="fas fa-user-plus"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <div class="form-group full-width">
+                        <label class="form-label">协办部门</label>
+                        <div id="assist-depts">
+                            <div class="stage-item">
+                                <div class="stage-header">
+                                    <span class="stage-title">协办部门 1</span>
+                                    <span class="stage-remove" onclick="removeAssistDept(this)">
+                                        <i class="fas fa-times"></i>
+                                    </span>
+                                </div>
+                                <div class="stage-grid">
+                                    <div class="form-group">
+                                        <label class="form-label">协办部门</label>
+                                        <select class="form-select">
+                                            <option value="">请选择协办部门</option>
+                                            <option value="1">办公室</option>
+                                            <option value="2">财务部</option>
+                                            <option value="3">人事部</option>
+                                            <option value="4">业务部</option>
+                                        </select>
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">协办责任人</label>
+                                        <div class="input-group">
+                                            <input type="text" class="form-input" placeholder="请选择协办责任人" readonly>
+                                            <button type="button" class="btn btn-secondary">
+                                                <i class="fas fa-user-plus"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <button type="button" class="add-stage-btn" onclick="addAssistDept()">
+                            <i class="fas fa-plus"></i>
+                            添加协办部门
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <div class="section-header">
+                    <div class="section-icon time">
+                        <i class="fas fa-clock"></i>
+                    </div>
+                    <h2 class="section-title">时间管控</h2>
+                </div>
+                <div class="form-grid">
+                    <div class="form-group">
+                        <label class="form-label required">计划完成时间</label>
+                        <input type="date" class="form-input" name="planDate" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label required">预警时间</label>
+                        <input type="date" class="form-input" name="warnDate" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label required">优先级</label>
+                        <select class="form-select" name="priority" required>
+                            <option value="">请选择优先级</option>
+                            <option value="high">高</option>
+                            <option value="medium">中</option>
+                            <option value="low">低</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label">反馈频率</label>
+                        <select class="form-select" name="frequency">
+                            <option value="">请选择反馈频率</option>
+                            <option value="daily">每日</option>
+                            <option value="weekly">每周</option>
+                            <option value="monthly">每月</option>
+                            <option value="stage">阶段性</option>
+                        </select>
+                    </div>
+                    <div class="form-group full-width">
+                        <label class="form-label">阶段性节点</label>
+                        <div id="stage-nodes">
+                            <div class="stage-item">
+                                <div class="stage-header">
+                                    <span class="stage-title">节点 1</span>
+                                    <span class="stage-remove" onclick="removeStageNode(this)">
+                                        <i class="fas fa-times"></i>
+                                    </span>
+                                </div>
+                                <div class="stage-grid">
+                                    <div class="form-group">
+                                        <label class="form-label">节点名称</label>
+                                        <input type="text" class="form-input" placeholder="请输入节点名称">
+                                    </div>
+                                    <div class="form-group">
+                                        <label class="form-label">节点截止时间</label>
+                                        <input type="date" class="form-input">
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <button type="button" class="add-stage-btn" onclick="addStageNode()">
+                            <i class="fas fa-plus"></i>
+                            添加阶段性节点
+                        </button>
+                    </div>
+                    <div class="form-group full-width">
+                        <label class="form-label">反馈要求</label>
+                        <textarea class="form-textarea" name="feedbackReq" placeholder="请填写反馈的具体要求，如反馈形式、内容要求等"></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-section">
+                <div class="section-header">
+                    <div class="section-icon file">
+                        <i class="fas fa-paperclip"></i>
+                    </div>
+                    <h2 class="section-title">支撑文件</h2>
+                </div>
+                <div class="form-group full-width">
+                    <div class="file-upload" onclick="document.getElementById('fileInput').click()">
+                        <div class="file-upload-icon">
+                            <i class="fas fa-cloud-upload-alt"></i>
+                        </div>
+                        <div class="file-upload-text">点击或拖拽文件到此处上传</div>
+                        <div class="file-upload-hint">支持上传 Word、Excel、PDF 等格式，单个文件不超过 50MB</div>
+                    </div>
+                    <input type="file" id="fileInput" multiple style="display: none;" onchange="handleFileUpload(event)">
+                    <div class="file-list" id="fileList">
+                        <div class="file-item">
+                            <div class="file-info">
+                                <i class="fas fa-file-word file-icon"></i>
+                                <div>
+                                    <div class="file-name">督办任务说明.docx</div>
+                                    <div class="file-size">2.5 MB</div>
+                                </div>
+                            </div>
+                            <i class="fas fa-times file-remove" onclick="removeFile(this)"></i>
+                        </div>
+                        <div class="file-item">
+                            <div class="file-info">
+                                <i class="fas fa-file-excel file-icon"></i>
+                                <div>
+                                    <div class="file-name">进度计划表.xlsx</div>
+                                    <div class="file-size">1.2 MB</div>
+                                </div>
+                            </div>
+                            <i class="fas fa-times file-remove" onclick="removeFile(this)"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="form-footer">
+                <button type="button" class="btn btn-secondary" onclick="saveDraft()">
+                    <i class="fas fa-save"></i>
+                    保存草稿
+                </button>
+                <button type="button" class="btn btn-danger" onclick="cancelCreate()">
+                    <i class="fas fa-times"></i>
+                    取消
+                </button>
+                <button type="submit" class="btn btn-primary" onclick="submitForm(event)">
+                    <i class="fas fa-paper-plane"></i>
+                    提交立项
+                </button>
+            </div>
+        </form>
+    </div>
+
+    <script>
+        function addAssistDept() {
+            const container = document.getElementById('assist-depts');
+            const index = container.children.length + 1;
+            const html = `
+                <div class="stage-item">
+                    <div class="stage-header">
+                        <span class="stage-title">协办部门 ${index}</span>
+                        <span class="stage-remove" onclick="removeAssistDept(this)">
+                            <i class="fas fa-times"></i>
+                        </span>
+                    </div>
+                    <div class="stage-grid">
+                        <div class="form-group">
+                            <label class="form-label">协办部门</label>
+                            <select class="form-select">
+                                <option value="">请选择协办部门</option>
+                                <option value="1">办公室</option>
+                                <option value="2">财务部</option>
+                                <option value="3">人事部</option>
+                                <option value="4">业务部</option>
+                            </select>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">协办责任人</label>
+                            <div class="input-group">
+                                <input type="text" class="form-input" placeholder="请选择协办责任人" readonly>
+                                <button type="button" class="btn btn-secondary">
+                                    <i class="fas fa-user-plus"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            container.insertAdjacentHTML('beforeend', html);
+        }
+
+        function removeAssistDept(el) {
+            el.closest('.stage-item').remove();
+        }
+
+        function addStageNode() {
+            const container = document.getElementById('stage-nodes');
+            const index = container.children.length + 1;
+            const html = `
+                <div class="stage-item">
+                    <div class="stage-header">
+                        <span class="stage-title">节点 ${index}</span>
+                        <span class="stage-remove" onclick="removeStageNode(this)">
+                            <i class="fas fa-times"></i>
+                        </span>
+                    </div>
+                    <div class="stage-grid">
+                        <div class="form-group">
+                            <label class="form-label">节点名称</label>
+                            <input type="text" class="form-input" placeholder="请输入节点名称">
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">节点截止时间</label>
+                            <input type="date" class="form-input">
+                        </div>
+                    </div>
+                </div>
+            `;
+            container.insertAdjacentHTML('beforeend', html);
+        }
+
+        function removeStageNode(el) {
+            el.closest('.stage-item').remove();
+        }
+
+        function addRelatedDoc() {
+            alert('关联业务事项选择功能待实现');
+        }
+
+        function removeDoc(el) {
+            el.closest('.related-doc').remove();
+        }
+
+        function selectPerson(type) {
+            alert('人员选择功能待实现');
+        }
+
+        function handleFileUpload(event) {
+            const files = event.target.files;
+            const fileList = document.getElementById('fileList');
+            
+            for (let file of files) {
+                const icon = getFileIcon(file.name);
+                const size = formatFileSize(file.size);
+                const html = `
+                    <div class="file-item">
+                        <div class="file-info">
+                            <i class="${icon} file-icon"></i>
+                            <div>
+                                <div class="file-name">${file.name}</div>
+                                <div class="file-size">${size}</div>
+                            </div>
+                        </div>
+                        <i class="fas fa-times file-remove" onclick="removeFile(this)"></i>
+                    </div>
+                `;
+                fileList.insertAdjacentHTML('beforeend', html);
+            }
+        }
+
+        function getFileIcon(filename) {
+            const ext = filename.split('.').pop().toLowerCase();
+            const icons = {
+                'doc': 'fas fa-file-word',
+                'docx': 'fas fa-file-word',
+                'xls': 'fas fa-file-excel',
+                'xlsx': 'fas fa-file-excel',
+                'pdf': 'fas fa-file-pdf',
+                'txt': 'fas fa-file-alt',
+                'jpg': 'fas fa-file-image',
+                'jpeg': 'fas fa-file-image',
+                'png': 'fas fa-file-image',
+                'zip': 'fas fa-file-archive',
+                'rar': 'fas fa-file-archive'
+            };
+            return icons[ext] || 'fas fa-file';
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 B';
+            const k = 1024;
+            const sizes = ['B', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
+        }
+
+        function removeFile(el) {
+            el.closest('.file-item').remove();
+        }
+
+        function saveDraft() {
+            alert('草稿保存功能待实现');
+        }
+
+        function cancelCreate() {
+            if (confirm('确定要取消创建督办任务吗？未保存的内容将丢失。')) {
+                window.close();
+            }
+        }
+
+        function submitForm(event) {
+            event.preventDefault();
+            const form = document.getElementById('supervisionForm');
+            if (form.checkValidity()) {
+                alert('督办任务已提交，等待立项审批');
+                window.close();
+            } else {
+                form.reportValidity();
+            }
+        }
+    </script>
+</body>
+</html>
